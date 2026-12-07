@@ -79,7 +79,7 @@
       'Take two real prompts, a host and a donor, and run each through the model’s MLP at one layer. Subtract the outputs. The result, Δu, is a natural update: both ends are things the model really produced. Replacing the host’s output with the donor’s is exactly the same as adding Δu.',
       'Freeze Δu. Its direction and size stay exactly the same from here on. It is not tuned to make any result look good, and in the main experiment it is not rescaled.',
       'Now add that same Δu to many other natural prompts, the receivers. Each one runs the rest of the model as usual. Because the vector is identical every time, any difference in what happens comes from the receiver.',
-      'For each receiver, compare the next-word prediction with and without Δu (KL divergence). Then rank the receivers within this one update and check whether a cheap local score predicts that order. The bars in this picture are an illustration; the real numbers come next.'
+      'For each receiver, compare the next-word prediction with and without Δu (KL divergence). Then rank the receivers within this one update and check whether a local sensitivity score predicts that order. The bars in this picture are an illustration; the real numbers come next.'
     ];
     let step = 1;
     const VB = ['10 0 400 330', '10 0 400 330', '10 0 800 330', '0 0 960 330'];
@@ -334,8 +334,8 @@
     const ROWS = [
       ['Receiver-specific map', 0.316, 0.241, true],
       ['One global map', 0.086, 0.109],
-      ['Identity (no change)', 0.029, 0.037],
-      ['Gain only', 0.021, 0.037],
+      ['Identity (receiver = host)', 0.029, 0.037],
+      ['Gain only (scaled host)', 0.021, 0.037],
       ['Wrong receiver’s map', -0.023, 0.028]
     ];
     const W = 720, H = 350, L0 = 190, R0 = 690, T = 50, pitch = 50;

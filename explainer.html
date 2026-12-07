@@ -32,7 +32,7 @@
   <div class="container is-max-desktop">
     <div class="hero-pill">The paper, explained</div>
     <h1 class="title is-1 ex-title">One vector, many outcomes</h1>
-    <p class="ex-lede">A visual walkthrough of <em>Transformer MLP Transplants Depend on the Receiving State</em>. No equations needed. Every chart below is drawn from the paper's released result files.</p>
+    <p class="ex-lede">A visual walkthrough of <em>Transformer MLP Transplants Depend on the Receiving State</em>. No equations needed. The numbers come from the paper and its released result files.</p>
     <p class="ex-meta">Muhammed Nehan &middot; NeurIPS 2026 Workshops (NewInML, MusIML) &middot; about 8 minutes</p>
   </div>
 </header>
@@ -43,15 +43,15 @@
     <div class="ex-tldr-grid">
       <div class="ex-stat">
         <div class="ex-stat-num">&gt;1,000&times;</div>
-        <p>Take one internal vector from a language model and add it, unchanged, to many different prompts. Its effect on the next-word prediction can differ by more than a thousandfold from one prompt to another.</p>
+        <p>Take one internal vector from a language model and add it, unchanged, to many different prompts. For a typical vector, the largest and smallest effects on the next-word prediction differ by more than a thousandfold (median over vectors).</p>
       </div>
       <div class="ex-stat">
         <div class="ex-stat-num">0.86&ndash;0.93</div>
-        <p>That variation is not random. A standard local sensitivity score ranks which prompts react most, with a rank correlation of 0.858&ndash;0.928 across both models.</p>
+        <p>That variation is not random. A standard local sensitivity score ranks which prompts react most, with a median rank correlation of 0.858&ndash;0.928 across both models and three data buckets.</p>
       </div>
       <div class="ex-stat">
         <div class="ex-stat-num">0.03</div>
-        <p>The receiving prompt changes the direction of the effect too. By the last layer, the original direction and the receiver's direction are almost unrelated (cosine 0.030 and 0.037).</p>
+        <p>The receiving prompt changes the direction of the effect too. By the final layer, the median cosine between the original effect and the receiver's effect is only 0.030 (Qwen) and 0.037 (Mistral): almost unrelated.</p>
       </div>
     </div>
     <p class="ex-claim"><strong>The claim:</strong> an internal update has no fixed, portable effect. The context that receives it is part of the intervention.</p>
@@ -63,12 +63,12 @@
     <h2 id="idea-h" class="title is-3">Why this question matters</h2>
     <div class="ex-prose">
       <p>Many tools for studying and steering language models move something from inside one run of the model into another. <strong>Activation patching</strong> swaps internal activations to find which parts of a model cause a behavior. <strong>Steering vectors</strong> add a saved direction to the model's internal state to push it toward, say, a different tone or topic.</p>
-      <p>Both rely on an unstated assumption: the vector <em>carries its effect with it</em>. Move it to a new prompt and it should do roughly what it did before. The paper tests that assumption directly.</p>
+      <p>These methods are useful because a vector can be applied somewhere other than where it was first observed. That raises a question: when a vector moves, what travels with it? Is its effect fixed by the vector alone, or does it also depend on the state that receives it? The paper tests this directly.</p>
     </div>
 
     <div class="ex-two">
       <figure class="ex-model ex-model-a">
-        <div class="ex-model-tag">The assumption</div>
+        <div class="ex-model-tag">A tempting picture</div>
         <h3>A vector is like a message</h3>
         <svg viewBox="0 0 320 130" role="img" aria-label="Diagram: one orange arrow enters three different boxes and produces the same-sized result in each.">
           <g class="ex-svg-text">
@@ -80,7 +80,7 @@
             <text x="284" y="69" text-anchor="start" class="ex-note">same<tspan x="284" dy="13">effect</tspan></text>
           </g>
         </svg>
-        <p>Whatever the receiver, the same vector produces the same change.</p>
+        <p>Whatever the receiver, the same vector would produce the same change.</p>
       </figure>
       <figure class="ex-model ex-model-b">
         <div class="ex-model-tag">What the paper finds</div>
@@ -102,10 +102,10 @@
     <div class="ex-glossary" aria-label="Words used on this page">
       <h3 class="ex-kicker">Words you will see</h3>
       <dl>
-        <div><dt>Receiver</dt><dd>The prompt (and the model's internal state while reading it) that the vector is added to.</dd></div>
+        <div><dt>Receiver</dt><dd>The prompt (and the model's internal state while reading it) that the vector is added to. The <em>host</em> is the prompt the vector was first measured on.</dd></div>
         <div><dt>Displacement, &Delta;u</dt><dd>The difference between two real MLP outputs the model produced on two different prompts. It is the vector being moved.</dd></div>
         <div><dt>KL divergence</dt><dd>How different two next-word probability distributions are. Zero means identical. Larger means the prediction moved more.</dd></div>
-        <div><dt>Fisher score</dt><dd>A cheap, local estimate of how much a tiny nudge would change the prediction at one particular receiver.</dd></div>
+        <div><dt>Fisher score</dt><dd>A local estimate, computed at one receiver, of how much a small nudge along the vector would change the next-word prediction.</dd></div>
         <div><dt>Spearman &rho;</dt><dd>How well two rankings agree. 1 is a perfect match, 0 is no relationship.</dd></div>
         <div><dt>Footprint</dt><dd>The change a vector leaves in the model's hidden state at a later layer, compared with a run without it.</dd></div>
       </dl>
@@ -194,7 +194,7 @@
     <ul class="ex-facts">
       <li><strong>Models:</strong> Qwen3-8B and Mistral-7B-v0.3, weights never changed.</li>
       <li><strong>Where:</strong> the MLP at about 40% depth (layer 14 and layer 12), at the last token of a 64-token passage from C4.</li>
-      <li><strong>How many:</strong> 512 natural updates per data bucket, each added to 31 other receivers, in three disjoint buckets.</li>
+      <li><strong>How many:</strong> 512 natural updates per data bucket, each added to 31 other receivers (15 in bucket B1), across three disjoint buckets.</li>
     </ul>
 
     <figure class="paper-figure ex-paper-fig">
@@ -233,7 +233,7 @@
         <div id="chart-spread-d" class="is-sr"></div>
       </figure>
       <figure class="ex-chart">
-        <figcaption class="ex-chart-title">Can a cheap score predict the order? <span>predicted rank vs actual rank</span></figcaption>
+        <figcaption class="ex-chart-title">Can a local score predict the order? <span>predicted rank vs actual rank</span></figcaption>
         <svg id="chart-rank" viewBox="0 0 400 320" role="img" aria-labelledby="chart-rank-d"></svg>
         <div id="chart-rank-d" class="is-sr"></div>
       </figure>
@@ -247,18 +247,18 @@
       </div>
       <div class="ex-callout">
         <h3>What does ρ mean here?</h3>
-        <p>Line up the 31 receivers by the cheap score, then by the real effect. &rho; = 1 would mean identical order. The median over updates is <strong>0.872</strong> in Qwen and <strong>0.928</strong> in Mistral. Each update is ranked on its own, so differences between updates cannot create the match.</p>
+        <p>Line up the 31 receivers by the local score, then by the real effect. &rho; = 1 would mean identical order. The median over updates is <strong>0.872</strong> in Qwen and <strong>0.928</strong> in Mistral. Each update is ranked on its own, so differences between updates cannot create the match.</p>
       </div>
     </div>
 
     <figure class="paper-figure ex-paper-fig">
       <img src="./static/images/fig2_crossed_hexbin_final.png" alt="Figure 2 of the paper: receiver-local Fisher score versus exact full-dose KL for 512 frozen displacements, each applied to 31 alternative receivers, in Qwen3-8B and Mistral-7B." loading="lazy">
-      <figcaption>Paper Figure 2: all 15,872 interventions per model at once. Darker means more interventions. The points follow the diagonal, so the cheap score tracks the real effect.</figcaption>
+      <figcaption>Paper Figure 2: all 15,872 interventions per model at once. Darker means more interventions. Each point is one update&ndash;receiver pair. The cloud follows the diagonal, and the &rho; in each header is computed within each update, so it compares receivers only.</figcaption>
     </figure>
 
     <h3 class="title is-4 ex-h3">Why would the receiver matter this much?</h3>
     <div class="ex-prose">
-      <p>One reason is the receiver's own confidence. Try the toy below: both receivers get exactly the same push to the same candidate word. At modest push sizes, a receiver that is already almost sure of its answer moves much less than an undecided one. Push hard enough and either will move.</p>
+      <p>One reason is the receiver's own output distribution. Try the toy below: both receivers get exactly the same push to the same candidate word. At modest push sizes, a receiver that is already almost sure of its answer moves much less than an undecided one. Push hard enough and either will move.</p>
     </div>
     <div class="ex-toy" id="toy">
       <div class="ex-toy-ctl">
@@ -273,7 +273,7 @@
       <p class="ex-toy-legend"><i class="ex-bar-b"></i> before the push <i class="ex-bar-a"></i> after the push. Toy example with four made-up words and invented probabilities; real models choose among well over 100,000 tokens.</p>
     </div>
     <div class="ex-prose">
-      <p>That is only part of the story. In a real model the vector is also transformed on its way to the output, and that transformation differs by receiver too. The paper separates the two: using only the receivers' output confidence (and keeping the host's response fixed) reaches &rho; &asymp; 0.60, while the full receiver-local score reaches 0.88 to 0.93. The ordering comes from how the two parts meet.</p>
+      <p>That is only part of the story. In a real model the vector is also transformed on its way to the output, and that transformation differs by receiver too. The paper separates the two: using only the receivers' own output distributions (and keeping the host's response fixed) reaches &rho; of about 0.60, while the full receiver-local score reaches 0.88 to 0.93. The ordering comes from how the two parts meet.</p>
     </div>
 
     <h3 class="title is-4 ex-h3">Does it hold up in different places?</h3>
@@ -298,7 +298,7 @@
     <div class="ex-badge">Finding 2</div>
     <h2 id="dir-h" class="title is-3">The receiver changes the direction, not just the size</h2>
     <div class="ex-prose">
-      <p>Size is only half of it. Suppose two receivers both react to the same vector. Are they reacting in the same way? To check, the paper tracks the vector's <strong>footprint</strong> layer by layer: the difference between a run with the vector added and a run without it. At the layer where the vector is added, every receiver's footprint is the vector itself, so they match exactly. Then they drift apart.</p>
+      <p>Size is only half of it. Suppose two receivers both react to the same vector. Are they reacting in the same way? To check, the paper tracks the vector's <strong>footprint</strong> layer by layer: the difference between a run with the vector added and a run without it, at the last token. At the layer where the vector is added, the footprint is the vector itself for every receiver, so the receiver's footprint and the original (host) footprint match exactly. Then they drift apart.</p>
     </div>
 
     <div class="ex-dir">
@@ -323,12 +323,12 @@
       </figure>
     </div>
     <div class="ex-prose">
-      <p>By the final layer the median fidelity is <strong>0.030</strong> in Qwen3-8B and <strong>0.037</strong> in Mistral-7B. So it is not that one receiver amplifies and another dampens a shared direction. The receiver can rewrite the direction.</p>
+      <p>By the final layer the median fidelity is <strong>0.030</strong> in Qwen3-8B and <strong>0.037</strong> in Mistral-7B. So the receivers do not merely amplify or dampen a shared direction. The receiver can rewrite the direction substantially.</p>
     </div>
 
     <h3 class="title is-4 ex-h3">Is any of that rewriting predictable?</h3>
     <div class="ex-prose">
-      <p>A bit. For each receiver, the paper fits a simple low-rank map from the original footprint to that receiver's footprint, using 72 updates, then tests it on 24 updates it has never seen. If every receiver rewrote every update in its own random way, this would score about zero.</p>
+      <p>A bit. For each receiver, the paper fits a simple low-rank map from the original footprint to that receiver's footprint, using 72 updates, then tests it on 24 updates it has never seen. The receivers are the same ones used for fitting; only the updates are new. If each receiver rewrote every update in an unrelated way, this would score about zero.</p>
     </div>
     <figure class="ex-chart ex-maps">
       <figcaption class="ex-chart-title">How well each method predicts an unseen update's footprint <span>held-out cosine at the final layer (paper Table 5)</span></figcaption>
@@ -352,11 +352,11 @@
     <div class="ex-doubts">
       <details class="ex-doubt" open>
         <summary><span class="ex-q">&ldquo;It is a rounding artifact.&rdquo;</span><span class="ex-ans">0.884 / 0.930</span></summary>
-        <p>The main score uses a numerical shortcut in half precision. An exact recomputation in 32-bit precision, on 16 updates crossed with 15 receivers, still ranks the receivers almost the same way (&rho; = 0.884 / 0.930 against the original real effect). The half-precision and exact score rankings agree at 0.977 / 0.988. Rounding changes the absolute values more than the order.</p>
+        <p>The main scores are estimated by finite differences in half precision. Recomputing the downstream part of the model exactly in 32-bit precision, on 16 updates crossed with 15 receivers, still ranks the receivers almost the same way (&rho; = 0.884 / 0.930 against the original real effect). The half-precision and exact score rankings agree at 0.977 / 0.988. Rounding changes the absolute values more than the order.</p>
       </details>
       <details class="ex-doubt">
-        <summary><span class="ex-q">&ldquo;It is only the softmax: confident outputs just move less.&rdquo;</span><span class="ex-ans">0.600 / 0.618</span></summary>
-        <p>Freezing the host's response and varying only the receivers' output confidence gives &rho; = 0.600 / 0.618. Applying the host's exact full-dose output shift to every receiver gives 0.521 / 0.609. Output confidence matters, but neither piece alone reproduces the ordering. The useful signal is in how the two parts meet.</p>
+        <summary><span class="ex-q">&ldquo;It is only the output distribution: confident receivers just move less.&rdquo;</span><span class="ex-ans">0.600 / 0.618</span></summary>
+        <p>Freezing the host's response and varying only the receivers' own output distributions gives &rho; = 0.600 / 0.618. Applying the host's exact full-dose output shift to every receiver gives 0.521 / 0.609. The output distribution matters, but neither piece alone reproduces the ordering. The useful signal is in how the two parts meet.</p>
       </details>
       <details class="ex-doubt">
         <summary><span class="ex-q">&ldquo;Some receivers are just fragile to everything.&rdquo;</span><span class="ex-ans">0.379 / 0.489</span></summary>
@@ -381,11 +381,11 @@
       </div>
       <div class="ex-panel">
         <h3>If you use steering vectors</h3>
-        <p>A direction can work well on average across prompts and still hit each prompt with a different strength. One global coefficient mixes a property of the vector with the sensitivity of the prompts it is applied to.</p>
+        <p>A direction can work well on average across prompts and still hit each prompt with a different strength. One global coefficient mixes a property of the vector with the sensitivity of the prompts it is applied to. The paper tests natural MLP updates, not steering vectors, so this is an implication of the result rather than a direct test.</p>
       </div>
     </div>
 
-    <h3 class="title is-4 ex-h3">A three-check portability test</h3>
+    <h3 class="title is-4 ex-h3">A minimal portability check</h3>
     <ol class="ex-checks">
       <li><strong>Hold each update fixed</strong> and apply it to a panel of natural receivers. Do not tune on the evaluation receivers.</li>
       <li><strong>Report the spread</strong> of effects per update, not only the average over prompts. If you have a local sensitivity score, evaluate it within each update.</li>
@@ -421,8 +421,8 @@
       <details><summary>Does this mean steering vectors do not work?</summary><p>No. A vector can move behavior in a useful direction across many prompts and still have a very different strength in each one. The paper measures how much the effect varies, not whether steering can succeed.</p></details>
       <details><summary>Is the Fisher score your invention?</summary><p>No. It is the standard second-order expansion of KL divergence, pulled back to the receiver. It is used here only as a diagnostic for which receivers react most. The paper does not propose a new geometry or a new steering method.</p></details>
       <details><summary>Why compare 31 receivers instead of two?</summary><p>With two receivers you only learn that they differ. With 31 you can ask whether a score ranks them correctly, and measure the spread. Each update is ranked on its own, so the answer is about receivers, not about differences between updates.</p></details>
-      <details><summary>Why can one update differ by 10,000&times; between receivers?</summary><p>The ratio compares the largest and smallest effect among 31 receivers for one update, so it is an extreme within a set, not the gap between two random prompts. It still shows that no single &ldquo;effect size&rdquo; belongs to the vector.</p></details>
-      <details><summary>Does the effect last beyond the next word?</summary><p>In a teacher-forced check, the correlation stays positive through 32 future positions (Qwen 0.857 to 0.565, Mistral 0.930 to 0.812). This is not free generation.</p></details>
+      <details><summary>Isn't a 1,000&times; spread just best case versus worst case?</summary><p>Yes, in the sense that it compares the largest and smallest effect among 31 receivers for one update. It is an extreme within a set, not the typical gap between two random prompts. It still shows that no single effect size belongs to the vector, and the rankings show the spread is structured rather than noise.</p></details>
+      <details><summary>Does the effect last beyond the next word?</summary><p>Partly. In a teacher-forced check on ordinary transplants, the score's correlation with the cumulative change stays positive through 32 future positions (Qwen 0.857 falling to 0.565, Mistral 0.930 falling to 0.812). This is not free generation.</p></details>
       <details><summary>Can I reproduce the numbers?</summary><p>Yes. The <a href="https://github.com/mnehan67/neurips-2026/tree/main/reproducibility">reproducibility folder</a> has the notebooks, frozen result files and CPU audit scripts. The charts on this page are built from those frozen files.</p></details>
     </div>
   </div>

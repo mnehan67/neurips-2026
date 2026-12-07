@@ -55,91 +55,6 @@
     </div>
   </div>
 </section>
-<section class="section section-band is-soft explorer-section" id="explorer">
-  <div class="container is-max-desktop">
-    <div class="section-heading has-text-centered">
-      <div class="explorer-kicker">Interactive intuition</div>
-      <h2 class="title is-3">See what the crossed-receiver experiment is testing</h2>
-      <p class="section-kicker">The orange update is held fixed. Only the receiver changes. Use the controls below to see why that matters.</p>
-    </div>
-
-    <div class="explorer-shell">
-      <div class="explorer-tabs" role="tablist" aria-label="Paper visualizer views">
-        <button class="explorer-tab is-active" data-view="magnitude" type="button">Magnitude</button>
-        <button class="explorer-tab" data-view="direction" type="button">Direction</button>
-        <button class="explorer-tab" data-view="controls" type="button">Stress tests</button>
-      </div>
-
-      <div class="explorer-view" id="view-magnitude">
-        <div class="dose-row">
-          <label for="dose-slider"><strong>Intervention dose λ</strong></label>
-          <input id="dose-slider" type="range" min="10" max="100" step="5" value="100" aria-label="Intervention dose">
-          <output id="dose-value" for="dose-slider">1.00×</output>
-        </div>
-        <div class="magnitude-stage">
-          <div class="frozen-update">
-            <div class="frozen-label">same on every branch</div>
-            <div class="delta-symbol">Δu<sub>d</sub></div>
-            <div class="frozen-word">frozen</div>
-          </div>
-          <div class="receiver-stack">
-            <div class="receiver-row" data-sensitivity="0.22">
-              <div class="same-arrow">+ Δu<sub>d</sub></div>
-              <div class="receiver-chip">receiver r<sub>1</sub></div>
-              <div class="suffix-chip">suffix</div>
-              <div class="effect-box"><span>K<sub>d,1</sub></span><div class="effect-track"><div class="effect-fill"></div></div><small>mild</small></div>
-            </div>
-            <div class="receiver-row" data-sensitivity="0.55">
-              <div class="same-arrow">+ Δu<sub>d</sub></div>
-              <div class="receiver-chip">receiver r<sub>2</sub></div>
-              <div class="suffix-chip">suffix</div>
-              <div class="effect-box"><span>K<sub>d,2</sub></span><div class="effect-track"><div class="effect-fill"></div></div><small>larger</small></div>
-            </div>
-            <div class="receiver-row" data-sensitivity="0.92">
-              <div class="same-arrow">+ Δu<sub>d</sub></div>
-              <div class="receiver-chip">receiver r<sub>3</sub></div>
-              <div class="suffix-chip">suffix</div>
-              <div class="effect-box"><span>K<sub>d,3</sub></span><div class="effect-track"><div class="effect-fill"></div></div><small>strong</small></div>
-            </div>
-          </div>
-        </div>
-        <div class="explorer-caption"><strong>Same vector, different effect.</strong> The ranking is across receivers <em>within one fixed displacement</em>. The slider is illustrative rather than a plotted dataset.</div>
-      </div>
-
-      <div class="explorer-view is-hidden" id="view-direction">
-        <div class="direction-stage">
-          <div class="direction-left">
-            <div class="direction-title">One fixed update enters three receiver contexts</div>
-            <div class="input-vector"><span>Δu<sub>d</sub></span><div class="vector-line input-line"></div></div>
-          </div>
-          <div class="direction-arrow">→</div>
-          <div class="direction-right">
-            <div class="direction-title">Downstream causal footprints rotate differently</div>
-            <div class="vector-plane" aria-label="Illustrative downstream direction vectors">
-              <div class="axis axis-x"></div><div class="axis axis-y"></div>
-              <div class="out-vector v1"><span>r<sub>1</sub></span></div>
-              <div class="out-vector v2"><span>r<sub>2</sub></span></div>
-              <div class="out-vector v3"><span>r<sub>3</sub></span></div>
-            </div>
-          </div>
-        </div>
-        <div class="explorer-caption"><strong>The receiver changes direction too.</strong> In the paper, receiver-specific low-rank maps predict held-out downstream footprints better than one global map.</div>
-      </div>
-
-      <div class="explorer-view is-hidden" id="view-controls">
-        <div class="stress-grid">
-          <div class="stress-card"><div class="stress-value">0.884 / 0.930</div><div class="stress-label">Exact FP32 crossed JVP → full-dose KL</div><p>The main receiver ranking survives accurate downstream JVP evaluation.</p></div>
-          <div class="stress-card"><div class="stress-value">0.600 / 0.618</div><div class="stress-label">Output-geometry-only baseline</div><p>Starting softmax geometry matters, but does not reproduce the full receiver-local ordering.</p></div>
-          <div class="stress-card"><div class="stress-value">0.900 / 0.938</div><div class="stress-label">0.1× dose ordering → full-dose ordering</div><p>The ordering is already visible at much smaller intervention dose.</p></div>
-          <div class="stress-card"><div class="stress-value">0.379 / 0.489</div><div class="stress-label">Held-out residual association</div><p>Generic receiver fragility is substantial, but it does not exhaust the pair-specific signal.</p></div>
-        </div>
-        <div class="explorer-caption"><strong>Why this is more than “Fisher predicts KL.”</strong> The contribution is the crossed intervention and the evidence that numerical approximation, output geometry, generic fragility, and large dose do not explain the result alone.</div>
-      </div>
-    </div>
-  </div>
-</section>
-
-
 <section class="section section-band" id="overview">
   <div class="container is-max-desktop">
     <div class="section-heading has-text-centered">
@@ -283,6 +198,5 @@
 <footer class="footer site-footer">
   <div class="container"><div class="columns is-centered"><div class="column is-9"><div class="content has-text-centered footer-note"><p>This website is shared under a <a rel="license" href="https://creativecommons.org/licenses/by-sa/4.0/">Creative Commons Attribution-ShareAlike 4.0 International License</a>.<br>Layout adapted from the <a href="https://nerfies.github.io/">Nerfies</a> project page template.</p></div></div></div></div>
 </footer>
-  <script src="./static/js/explorer.js"></script>
 </body>
 </html>
