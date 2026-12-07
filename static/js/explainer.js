@@ -327,40 +327,223 @@
     drawChart();
   })();
 
-  /* ---------- held-out map comparison (paper Table 5) ---------- */
-  (function maps() {
-    const svg = document.getElementById('chart-maps');
-    const d = document.getElementById('chart-maps-d');
-    const ROWS = [
-      ['Receiver-specific map', 0.316, 0.241, true],
-      ['One global map', 0.086, 0.109],
-      ['Identity (receiver = host)', 0.029, 0.037],
-      ['Gain only (scaled host)', 0.021, 0.037],
-      ['Wrong receiver’s map', -0.023, 0.028]
-    ];
-    const W = 720, H = 350, L0 = 190, R0 = 690, T = 50, pitch = 50;
-    const lo = -0.05, hi = 0.36;
-    const x = (v) => L0 + (v - lo) / (hi - lo) * (R0 - L0);
-    [0, 0.1, 0.2, 0.3].forEach((t) => {
-      el('line', { x1: x(t), x2: x(t), y1: T - 6, y2: T + pitch * ROWS.length, class: t === 0 ? 'ex-axis' : 'ex-grid' }, svg);
-      el('text', { x: x(t), y: T + pitch * ROWS.length + 16, 'text-anchor': 'middle' }, svg, t.toFixed(1));
+  /* ---------- reusable chart builders (same palette: blue circle = Qwen, aqua diamond = Mistral) ---------- */
+  const fmt3 = (v) => v.toFixed(3).replace('-', '−');
+  function legend(svg, x, y) {
+    [['qwen', 'Qwen3-8B'], ['mistral', 'Mistral-7B']].forEach(([m, nm], j) => {
+      const lx = x + j * 118;
+      marker(svg, m, lx, y - 4, 5, '');
+      el('text', { x: lx + 12, y: y }, svg, nm);
     });
-    el('text', { x: (L0 + R0) / 2, y: H - 4, 'text-anchor': 'middle', class: 'ex-axis-title' }, svg, 'mean cosine between predicted and actual footprint (higher is better)');
-    ROWS.forEach((r, i) => {
-      const y0 = T + i * pitch;
-      el('text', { x: L0 - 12, y: y0 + 26, 'text-anchor': 'end', class: r[3] ? 'ex-strong' : '' }, svg, r[0]);
-      [['qwen', r[1]], ['mistral', r[2]]].forEach(([m, v], j) => {
-        const by = y0 + 6 + j * 19;
-        const x0 = x(0), x1 = x(v);
-        el('rect', { x: Math.min(x0, x1), y: by, width: Math.max(1.5, Math.abs(x1 - x0)), height: 16, rx: 3, fill: COLORS[m] }, svg);
-        el('text', { x: v >= 0 ? x1 + 6 : x0 + 6, y: by + 12.5, class: 'ex-strong' }, svg, v.toFixed(3).replace('-', '−'));
+  }
+  function tipOn(node, html) {
+    node.addEventListener('mouseenter', (e) => showTip(html, e, node));
+    node.addEventListener('mousemove', (e) => showTip(html, e, node));
+    node.addEventListener('mouseleave', hideTip);
+  }
+
+  /* grouped horizontal bars, two models per row. rows: {label, q, m, strong} or {header} */
+  function groupedBars(svg, desc, o) {
+    clear(svg);
+    const W = o.W || 720, L0 = o.L0 || 190, R0 = o.R0 || (W - 70), T = o.T || 50, pitch = o.pitch || 50, HDR = 32, bh = o.barH || 16;
+    let yy = T;
+    const lay = o.rows.map((r) => { const y0 = yy; yy += r.header ? HDR : pitch; return [r, y0]; });
+    const H = yy + 54;
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    const x = (v) => L0 + (v - o.lo) / (o.hi - o.lo) * (R0 - L0);
+    o.ticks.forEach((t) => {
+      el('line', { x1: x(t), x2: x(t), y1: T - 6, y2: yy, class: t === 0 ? 'ex-axis' : 'ex-grid' }, svg);
+      el('text', { x: x(t), y: yy + 16, 'text-anchor': 'middle' }, svg, t.toFixed(o.dec == null ? 1 : o.dec));
+    });
+    el('text', { x: (L0 + R0) / 2, y: H - 6, 'text-anchor': 'middle', class: 'ex-axis-title' }, svg, o.axisTitle);
+    const off = (pitch - (2 * bh + 3)) / 2;
+    lay.forEach(([r, y0]) => {
+      if (r.header) { el('text', { x: 4, y: y0 + 22, class: 'ex-strong ex-hdr' }, svg, r.header); return; }
+      const parts = String(r.label).split('|');
+      parts.forEach((t, k) => el('text', { x: L0 - 12, y: y0 + pitch / 2 + 4 - (parts.length - 1) * 7 + k * 14, 'text-anchor': 'end', class: r.strong ? 'ex-strong' : '' }, svg, t));
+      [['qwen', r.q], ['mistral', r.m]].forEach(([m, v], j) => {
+        const by = y0 + off + j * (bh + 3), x0 = x(0), x1 = x(v);
+        const bar = el('rect', { x: Math.min(x0, x1), y: by, width: Math.max(1.5, Math.abs(x1 - x0)), height: bh, rx: 3, fill: COLORS[m], class: 'ex-bar' }, svg);
+        el('text', { x: v >= 0 ? x1 + 6 : x0 + 6, y: by + bh - 3.5, class: 'ex-strong' }, svg, fmt3(v));
+        tipOn(bar, `<strong>${r.label.replace('|', ' ')}</strong><br>${NAMES[m]}: ${fmt3(v)}`);
       });
     });
-    [['qwen', 'Qwen3-8B'], ['mistral', 'Mistral-7B']].forEach(([m, nm], j) => {
-      const lx = L0 + j * 130;
-      marker(svg, m, lx, 18, 5, '');
-      el('text', { x: lx + 12, y: 22 }, svg, nm);
+    legend(svg, L0, 18);
+    desc.textContent = o.rows.filter((r) => !r.header).map((r) => `${r.label.replace('|', ' ')}: Qwen ${r.q}, Mistral ${r.m}`).join('. ') + '.';
+  }
+
+  /* line chart with two series. o.xs numeric positions, o.xl tick labels */
+  function lineChart(svg, desc, o) {
+    clear(svg);
+    const W = o.W || 440, H = o.H || 300, L = o.L || 50, R = o.R || 74, T = o.T || 34, B = o.B || 48;
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    const xmin = Math.min(...o.xs), xmax = Math.max(...o.xs);
+    const x = (v) => L + (v - xmin) / (xmax - xmin) * (W - L - R);
+    const y = (v) => T + (o.yhi - v) / (o.yhi - o.ylo) * (H - T - B);
+    o.yticks.forEach((t) => {
+      el('line', { x1: L, x2: W - R, y1: y(t), y2: y(t), class: 'ex-grid' }, svg);
+      el('text', { x: L - 8, y: y(t) + 4, 'text-anchor': 'end' }, svg, t.toFixed(1));
     });
-    d.textContent = ROWS.map((r) => `${r[0]}: Qwen ${r[1]}, Mistral ${r[2]}`).join('. ');
+    o.xs.forEach((v, i) => el('text', { x: x(v), y: H - B + 18, 'text-anchor': 'middle' }, svg, o.xl[i]));
+    el('line', { x1: L, x2: W - R, y1: H - B, y2: H - B, class: 'ex-axis' }, svg);
+    el('text', { x: (L + W - R) / 2, y: H - 6, 'text-anchor': 'middle', class: 'ex-axis-title' }, svg, o.xTitle);
+    el('text', { x: 12, y: (T + H - B) / 2, 'text-anchor': 'middle', transform: `rotate(-90 12 ${(T + H - B) / 2})`, class: 'ex-axis-title' }, svg, o.yTitle);
+    o.series.forEach((se) => {
+      let d = '';
+      se.ys.forEach((v, i) => { d += (i ? 'L' : 'M') + x(o.xs[i]).toFixed(1) + ' ' + y(v).toFixed(1); });
+      el('path', { d, fill: 'none', stroke: COLORS[se.m], 'stroke-width': 2.5 }, svg);
+      se.ys.forEach((v, i) => {
+        marker(svg, se.m, x(o.xs[i]), y(v), 4.5, 'ex-pt');
+        const hit = el('circle', { cx: x(o.xs[i]), cy: y(v), r: 12, class: 'ex-dot-hit' }, svg);
+        tipOn(hit, `<strong>${NAMES[se.m]}</strong><br>${o.tip(i)}<br>ρ = ${v.toFixed(3)}`);
+      });
+      const last = se.ys.length - 1;
+      el('text', { x: x(o.xs[last]) + 10, y: y(se.ys[last]) + (se.dy || 4), class: 'ex-strong' }, svg, se.ys[last].toFixed(3));
+    });
+    legend(svg, L, 16);
+    desc.textContent = o.series.map((se) => `${NAMES[se.m]}: ` + se.ys.map((v, i) => `${o.xl[i]} ${v}`).join(', ')).join('. ') + '.';
+  }
+
+  (function charts() {
+    /* held-out map comparison (paper Table 5) */
+    groupedBars(document.getElementById('chart-maps'), document.getElementById('chart-maps-d'), {
+      rows: [
+        { label: 'Receiver-specific map', q: 0.316, m: 0.241, strong: true },
+        { label: 'One global map', q: 0.086, m: 0.109 },
+        { label: 'Identity (receiver = host)', q: 0.029, m: 0.037 },
+        { label: 'Gain only (scaled host)', q: 0.021, m: 0.037 },
+        { label: 'Wrong receiver’s map', q: -0.023, m: 0.028 }
+      ],
+      lo: -0.05, hi: 0.36, ticks: [0, 0.1, 0.2, 0.3], R0: 690,
+      axisTitle: 'mean cosine between predicted and actual footprint (higher is better)'
+    });
+
+    /* simpler guesses (paper Table 1, 96 x 8 control panel) */
+    const base = document.getElementById('chart-base');
+    if (base) groupedBars(base, document.getElementById('chart-base-d'), {
+      rows: [
+        { label: 'Receiver-local Fisher score', q: 0.738, m: 0.905, strong: true },
+        { label: 'Top-token attribution score', q: 0.500, m: 0.750 },
+        { label: 'Logit-margin attribution score', q: 0.429, m: 0.179 },
+        { label: 'Same response, no Fisher weight', q: 0.226, m: 0.060 },
+        { label: 'Update size ÷ state size', q: 0.071, m: 0.000 },
+        { label: 'State size', q: -0.071, m: 0.000 },
+        { label: 'Update–state alignment', q: -0.012, m: 0.048 }
+      ],
+      lo: -0.1, hi: 1, ticks: [0, 0.25, 0.5, 0.75, 1], dec: 2, L0: 230, R0: 650, W: 720, pitch: 46,
+      axisTitle: 'median within-update rank agreement with exact KL (higher is better)'
+    });
+
+    /* stress-test scoreboard (paper Tables 2 and 4) */
+    const sc = document.getElementById('chart-score');
+    if (sc) groupedBars(sc, document.getElementById('chart-score-d'), {
+      rows: [
+        { header: 'Does the main result survive?' },
+        { label: 'Exact 32-bit score vs original KL', q: 0.884, m: 0.930 },
+        { label: 'Half- vs 32-bit score rankings', q: 0.977, m: 0.988 },
+        { label: 'One-tenth strength vs full strength', q: 0.900, m: 0.938 },
+        { label: 'Exact score vs one-tenth-strength KL', q: 0.993, m: 0.996 },
+        { header: 'Does one simpler ingredient reproduce it?' },
+        { label: 'Output distribution only', q: 0.600, m: 0.618 },
+        { label: 'Host’s fixed logit shift', q: 0.521, m: 0.609 },
+        { label: 'Downstream response only', q: 0.102, m: 0.243 },
+        { header: 'What is left after removing receiver fragility?' },
+        { label: 'Held-out residual', q: 0.379, m: 0.489 }
+      ],
+      lo: 0, hi: 1, ticks: [0, 0.25, 0.5, 0.75, 1], dec: 2, L0: 250, R0: 650, W: 720, pitch: 46,
+      axisTitle: 'median within-update rank agreement (Spearman ρ)'
+    });
+
+    /* receiver-only fragility vs Fisher (paper Section D.2) */
+    const fr = document.getElementById('chart-frag');
+    if (fr) groupedBars(fr, document.getElementById('chart-frag-d'), {
+      rows: [
+        { label: 'Receiver-only|fragility', q: 0.595, m: 0.845 },
+        { label: 'Receiver-local|Fisher score', q: 0.738, m: 0.893, strong: true }
+      ],
+      lo: 0, hi: 1, ticks: [0, 0.5, 1], dec: 1, W: 440, L0: 118, R0: 360, pitch: 50, T: 42,
+      axisTitle: 'held-out rank agreement (72/24 split)'
+    });
+
+    /* paired advantage with bootstrap intervals */
+    const ci = document.getElementById('chart-fragci');
+    if (ci) {
+      clear(ci);
+      const W = 440, H = 240, L = 60, R = 24, T = 40, B = 52, lo = -0.1, hi = 0.2;
+      ci.setAttribute('viewBox', `0 0 ${W} ${H}`);
+      const x = (v) => L + (v - lo) / (hi - lo) * (W - L - R);
+      [-0.1, 0, 0.1, 0.2].forEach((t) => {
+        el('line', { x1: x(t), x2: x(t), y1: T - 6, y2: H - B, class: t === 0 ? 'ex-axis' : 'ex-grid' }, ci);
+        el('text', { x: x(t), y: H - B + 16, 'text-anchor': 'middle' }, ci, t.toFixed(1).replace('-', '−'));
+      });
+      el('text', { x: (L + W - R) / 2, y: H - 6, 'text-anchor': 'middle', class: 'ex-axis-title' }, ci, 'Fisher minus receiver-only, ρ (95% bootstrap interval)');
+      el('text', { x: x(0) + 5, y: T + 4, class: '' }, ci, 'no advantage');
+      [['qwen', 0.048, -0.071, 0.167, 90], ['mistral', 0.048, -0.024, 0.095, 150]].forEach(([m, e, a, b, yy]) => {
+        const g = el('g', {}, ci);
+        el('line', { x1: x(a), x2: x(b), y1: yy, y2: yy, stroke: COLORS[m], 'stroke-width': 3, 'stroke-linecap': 'round' }, g);
+        marker(g, m, x(e), yy, 6, 'ex-pt');
+        el('text', { x: x(b) + 8, y: yy + 4, class: 'ex-strong' }, g, `+0.048 [${a.toFixed(3).replace('-', '−')}, ${b.toFixed(3)}]`);
+        tipOn(g, `<strong>${NAMES[m]}</strong><br>advantage +0.048<br>interval [${a}, ${b}] includes zero`);
+      });
+      legend(ci, L, 16);
+      document.getElementById('chart-fragci-d').textContent = 'Median paired advantage of the Fisher score over the receiver-only baseline is 0.048 in both models. The 95% bootstrap intervals are minus 0.071 to 0.167 in Qwen and minus 0.024 to 0.095 in Mistral; both include zero.';
+    }
+
+    /* three buckets */
+    const bk = document.getElementById('chart-bucket');
+    if (bk) groupedBars(bk, document.getElementById('chart-bucket-d'), {
+      rows: [
+        { label: 'Bucket B1', q: 0.871, m: 0.911 },
+        { label: 'Bucket B2', q: 0.872, m: 0.928, strong: true },
+        { label: 'Bucket B3', q: 0.858, m: 0.928 }
+      ],
+      lo: 0, hi: 1, ticks: [0, 0.5, 1], dec: 1, W: 440, L0: 92, R0: 362, pitch: 50, T: 42,
+      axisTitle: 'median within-update ρ'
+    });
+
+    /* depth */
+    const dp = document.getElementById('chart-depth');
+    if (dp) lineChart(dp, document.getElementById('chart-depth-d'), {
+      xs: [0.2, 0.4, 0.6, 0.74], xl: ['20%', '40%', '60%', '74%'],
+      series: [{ m: 'qwen', ys: [0.857, 0.871, 0.936, 0.954], dy: 14 }, { m: 'mistral', ys: [0.854, 0.911, 0.929, 0.957], dy: -6 }],
+      ylo: 0.7, yhi: 1, yticks: [0.7, 0.8, 0.9, 1], xTitle: 'relative depth of the intervention', yTitle: 'median within-update ρ',
+      tip: (i) => ['about 20% depth', 'about 40% depth', 'about 60% depth', 'about 74% depth'][i]
+    });
+
+    /* teacher-forced persistence */
+    const tf = document.getElementById('chart-tf');
+    if (tf) lineChart(tf, document.getElementById('chart-tf-d'), {
+      xs: [0, 1, 2, 3, 4], xl: ['1', '4', '8', '16', '32'],
+      series: [{ m: 'qwen', ys: [0.857, 0.771, 0.704, 0.614, 0.565], dy: 4 }, { m: 'mistral', ys: [0.930, 0.896, 0.839, 0.819, 0.812], dy: 4 }],
+      ylo: 0.4, yhi: 1, yticks: [0.4, 0.6, 0.8, 1], xTitle: 'future positions summed (teacher-forced)', yTitle: 'ρ with cumulative KL',
+      tip: (i) => `next ${[1, 4, 8, 16, 32][i]} position${i ? 's' : ''}`
+    });
+
+    /* Pythia replication */
+    const py = document.getElementById('chart-pythia');
+    if (py) {
+      clear(py);
+      const W = 440, H = 300, L = 78, R = 24, T = 34, B = 48, lo = 0.6, hi = 0.9;
+      py.setAttribute('viewBox', `0 0 ${W} ${H}`);
+      const x = (v) => L + (v - lo) / (hi - lo) * (W - L - R);
+      const runs = [['base', 0.775], ['seed1', 0.824], ['seed2', 0.723], ['seed3', 0.828], ['seed4', 0.762], ['seed5', 0.825]];
+      const rowH = (H - T - B) / runs.length;
+      el('rect', { x: x(0.742), y: T - 4, width: x(0.827) - x(0.742), height: H - T - B + 8, fill: '#e9edf1' }, py);
+      [0.6, 0.7, 0.8, 0.9].forEach((t) => {
+        el('line', { x1: x(t), x2: x(t), y1: T - 4, y2: H - B + 4, class: 'ex-grid' }, py);
+        el('text', { x: x(t), y: H - B + 20, 'text-anchor': 'middle' }, py, t.toFixed(1));
+      });
+      el('line', { x1: x(0.8), x2: x(0.8), y1: T - 4, y2: H - B + 4, stroke: '#202328', 'stroke-width': 1.5, 'stroke-dasharray': '4 3' }, py);
+      el('text', { x: x(0.8), y: T - 12, 'text-anchor': 'middle', class: 'ex-strong' }, py, 'median 0.800');
+      el('text', { x: (L + W - R) / 2, y: H - 6, 'text-anchor': 'middle', class: 'ex-axis-title' }, py, 'controlled partial ρ (shaded: 95% interval 0.742–0.827)');
+      runs.forEach(([nm, v], i) => {
+        const cy = T + rowH * (i + 0.5);
+        el('text', { x: L - 10, y: cy + 4, 'text-anchor': 'end' }, py, nm);
+        const c = el('circle', { cx: x(v), cy, r: 6, fill: '#5f646b', class: 'ex-pt' }, py);
+        el('text', { x: v < 0.8 ? x(v) - 11 : x(v) + 11, y: cy + 4, 'text-anchor': v < 0.8 ? 'end' : 'start', class: 'ex-strong' }, py, v.toFixed(3));
+        tipOn(c, `<strong>Pythia-70M ${nm}</strong><br>partial ρ = ${v.toFixed(3)}`);
+      });
+      document.getElementById('chart-pythia-d').textContent = 'Controlled partial correlations for six independently pretrained Pythia-70M runs: 0.775, 0.824, 0.723, 0.828, 0.762, 0.825. The median is 0.800 with a 95% bootstrap interval of 0.742 to 0.827.';
+    }
   })();
 })();

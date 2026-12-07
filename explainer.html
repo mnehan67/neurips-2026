@@ -19,11 +19,13 @@
     <a class="ex-back" href="./index.html">&larr; Project page</a>
     <ul class="ex-toc">
       <li><a href="#film-sec" data-sec="film-sec">Animation</a></li>
+      <li><a href="#new" data-sec="new">What is new</a></li>
       <li><a href="#idea" data-sec="idea">The idea</a></li>
       <li><a href="#experiment" data-sec="experiment">Experiment</a></li>
       <li><a href="#size" data-sec="size">Size</a></li>
       <li><a href="#direction" data-sec="direction">Direction</a></li>
       <li><a href="#doubts" data-sec="doubts">Doubts</a></li>
+      <li><a href="#robust" data-sec="robust">Holds up</a></li>
       <li><a href="#meaning" data-sec="meaning">Meaning</a></li>
       <li><a href="#faq" data-sec="faq">FAQ</a></li>
     </ul>
@@ -35,16 +37,16 @@
     <div class="hero-pill">The paper, explained</div>
     <h1 class="title is-1 ex-title">One vector, many outcomes</h1>
     <p class="ex-lede">A visual walkthrough of <em>Transformer MLP Transplants Depend on the Receiving State</em>. No equations needed. The numbers come from the paper and its released result files.</p>
-    <p class="ex-meta">Muhammed Nehan &middot; NeurIPS 2026 Workshops (NewInML, MusIML) &middot; about 8 minutes</p>
+    <p class="ex-meta">Muhammed Nehan &middot; NeurIPS 2026 Workshops (NewInML, MusIML) &middot; a two-minute animation, then a deeper dive</p>
   </div>
 </header>
 
 <section class="ex-section ex-film-sec" id="film-sec" aria-labelledby="film-h">
   <div class="container is-max-desktop">
-    <h2 id="film-h" class="ex-kicker">The whole idea in about a minute</h2>
+    <h2 id="film-h" class="ex-kicker">The whole paper in about two minutes</h2>
     <div class="ex-film" id="film" tabindex="-1">
       <div class="ex-film-stage">
-        <svg id="film-svg" viewBox="0 0 960 540" role="img" aria-label="Animation in eight scenes. A language model predicts the next word. Its layers produce internal signals. Swapping one signal for another equals adding their difference, the update. Adding the same update to different prompts changes the prediction by very different amounts, in a pattern that can be predicted, and it also rotates the effect's direction. So an update's effect depends on where it lands. The captions below tell the same story in text."></svg>
+        <svg id="film-svg" viewBox="0 0 960 540" role="img" aria-label="Animation in fifteen scenes. A language model predicts the next word. Its layers produce internal signals. Swapping one signal for another equals adding their difference, the update. Moving signals between runs is already a standard tool; what is new is holding the vector exactly fixed and changing only the receiving prompt. Tested on 512 updates and 31 receivers in two models, the same update changes the prediction by very different amounts, in an order a standard local score can predict. Four boring explanations are tested and none explains it alone. The direction of the effect changes too, though part of the change is reusable. The pattern holds up across models, buckets, depths, dose and horizon. So an update's effect depends on where it lands. The captions below tell the same story in text."></svg>
         <button type="button" class="ex-film-start" id="film-start" aria-label="Play the animation"><svg viewBox="0 0 16 16" aria-hidden="true" fill="currentColor"><path d="M4 2.5v11l9-5.5z"/></svg></button>
       </div>
       <div class="ex-film-cap">
@@ -83,6 +85,62 @@
       </div>
     </div>
     <p class="ex-claim"><strong>The claim:</strong> an internal update has no fixed, portable effect. The context that receives it is part of the intervention.</p>
+  </div>
+</section>
+
+<section class="ex-section" id="new" aria-labelledby="new-h">
+  <div class="container is-max-desktop">
+    <div class="ex-badge">What is new</div>
+    <h2 id="new-h" class="title is-3">Moving vectors around is not new. This experiment is.</h2>
+    <div class="ex-prose">
+      <p>Activation patching, steering vectors and Fisher geometry are all established, and earlier work has already noted that transfer can depend on format or context. So it is fair to ask what this paper adds. Here is the paper&rsquo;s own answer, in plain terms.</p>
+    </div>
+
+    <div class="ex-newgrid">
+      <div class="ex-newcol ex-known">
+        <h3>Already established</h3>
+        <ul>
+          <li><strong>Activation patching</strong> moves activations between runs to find which components cause a behavior.</li>
+          <li><strong>Steering and function vectors</strong> reuse a saved direction to change behavior across prompts.</li>
+          <li><strong>Context-dependent transfer.</strong> Earlier studies report that moved activations can behave differently depending on protocol, format or context.</li>
+          <li><strong>Fisher geometry.</strong> The local KL (Fisher) expansion of a softmax, and its pullback to hidden states, is standard math that recent steering methods already use.</li>
+        </ul>
+      </div>
+      <div class="ex-newcol ex-added">
+        <h3>What this paper adds</h3>
+        <ol>
+          <li><strong>A clean control.</strong> One real MLP update is computed once, frozen, and added unchanged to many natural receivers. In an ordinary swap the vector and the context change together. Here only the context changes.</li>
+          <li><strong>A measured size.</strong> For one identical vector, the largest effect divided by the smallest across 31 receivers has a median above 1,000&times; in both models.</li>
+          <li><strong>A structured spread.</strong> A receiver-local score ranks which receivers react most, evaluated within each update (&rho; 0.858&ndash;0.928), and simple alternatives are clearly weaker.</li>
+          <li><strong>Alternatives tested.</strong> Rounding error, output-distribution geometry alone, generic receiver fragility and oversized pushes are each checked. Fragility turns out to be a real component, and the paper says so.</li>
+          <li><strong>Direction, not only size.</strong> The effect&rsquo;s downstream direction rotates until it is nearly unrelated at the last layer (cosine 0.030 and 0.037). Receiver-specific maps recover a modest, reusable part on unseen updates.</li>
+          <li><strong>A minimal portability check</strong> that anyone evaluating a reusable vector can run.</li>
+        </ol>
+      </div>
+    </div>
+
+    <div class="ex-panel ex-panel-not ex-notnew">
+      <h3>What the paper does not claim as new</h3>
+      <ul>
+        <li>The Fisher score. It is used only as a diagnostic, not proposed as a new geometry or metric.</li>
+        <li>A new steering method, or any meaning for individual MLP updates.</li>
+        <li>Beating the receiver-only fragility baseline. The paired advantage over it is not statistically established (see Doubts).</li>
+      </ul>
+    </div>
+
+    <h3 class="title is-4 ex-h3">How it sits next to earlier work</h3>
+    <div class="ex-reltable">
+      <table class="table is-fullwidth ex-table ex-rel">
+        <thead><tr><th>Line of work</th><th>Typical question</th><th>What this paper does differently</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Activation patching and causal tracing</strong><span>e.g. Vig et al. 2020, Geiger et al. 2021, Zhang &amp; Nanda 2024</span></td><td>Which component causes this behavior?</td><td>Does not ask which component matters. Holds the moved vector exactly fixed and varies only the receiver.</td></tr>
+          <tr><td><strong>Steering and function vectors</strong><span>e.g. Turner et al. 2023, Rimsky et al. 2024, Todd et al. 2024</span></td><td>Does adding a direction change behavior across prompts?</td><td>Measures how much the effect of one identical vector varies across prompts. It tests natural MLP updates, not steering vectors.</td></tr>
+          <tr><td><strong>Transfer depends on protocol, format or context</strong><span>e.g. Opie&#322;ka et al. 2026, Grant et al. 2026, Quirke 2026</span></td><td>Does reuse work reliably?</td><td>Isolates the receiver by freezing the update, then measures the size, the ordering and the downstream direction of the variation.</td></tr>
+          <tr><td><strong>Fisher geometry and Fisher-aware steering</strong><span>e.g. Martens 2020, Wang et al. 2026, Entesari et al. 2026</span></td><td>How should an intervention be chosen or regularized?</td><td>Uses the same standard math only as a diagnostic for which receivers react most. Proposes no new metric or method.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="ex-chart-note">This framing follows the paper&rsquo;s own positioning (Sections 1, 2 and Appendix A). It is not an independent literature review.</p>
   </div>
 </section>
 
@@ -225,6 +283,41 @@
       <li><strong>How many:</strong> 512 natural updates per data bucket, each added to 31 other receivers (15 in bucket B1), across three disjoint buckets.</li>
     </ul>
 
+
+    <div class="ex-numbers" aria-label="The study by the numbers">
+      <div><b>2</b><span>models: Qwen3-8B and Mistral-7B</span></div>
+      <div><b>3</b><span>disjoint buckets of C4 web text</span></div>
+      <div><b>512</b><span>natural updates per bucket</span></div>
+      <div><b>31</b><span>alternative receivers per update (15 in B1)</span></div>
+      <div><b>15,872</b><span>interventions per model in each of B2 and B3</span></div>
+      <div><b>4</b><span>depths checked in each model</span></div>
+    </div>
+
+    <h3 class="title is-4 ex-h3">Which data was used for what</h3>
+    <div class="ex-reltable">
+      <table class="table is-fullwidth ex-table ex-setup">
+        <thead><tr><th>Panel</th><th>Size</th><th>Used for</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Bucket B1</strong></td><td>512 updates &times; 15 receivers (plus the original host), four depths</td><td>Depth replication</td></tr>
+          <tr><td><strong>Buckets B2, B3</strong></td><td>512 updates &times; 31 receivers (plus the original host), primary depth</td><td>Main spread and ranking result</td></tr>
+          <tr><td><strong>Control panel</strong></td><td>96 updates &times; 8 receivers; 72 for fitting, 24 held out</td><td>Alternative scores, footprints, receiver maps, equal-norm control</td></tr>
+          <tr><td><strong>Exact audit</strong></td><td>16 updates from B1 &times; 15 receivers (240 cells per model)</td><td>32-bit check and the stress tests</td></tr>
+          <tr><td><strong>Pythia-70M</strong></td><td>6 independently pretrained runs, layer 2, 256 hosts each</td><td>Replication of ordinary transplants (not crossed)</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="ex-chart-note">The main ranking statistic excludes each update&rsquo;s original host, so it only compares receivers the update was not taken from.</p>
+
+    <details class="ex-more">
+      <summary>Implementation details</summary>
+      <ul>
+        <li><strong>Data.</strong> Deterministic 64-token samples from the C4 validation split, assigned to disjoint buckets by a SHA-256 hash before model-specific tokenization.</li>
+        <li><strong>Models.</strong> Frozen FP16 weights, run on two NVIDIA T4 GPUs. Primary layers are Qwen layer 14 and Mistral layer 12, about 40% of the way through. B1 adds three more depths.</li>
+        <li><strong>The score.</strong> The large runs estimate the local response with centered finite differences (step 0.075) in half precision. A separate audit recomputes the downstream part exactly in 32-bit precision from the same natural states. It is not a full 32-bit replication of the whole model.</li>
+        <li><strong>The equal-norm control.</strong> Each update is rescaled so the patched receiver has a matched target norm, keeping its direction. The receiver ordering does not change (&rho; = 1.000).</li>
+      </ul>
+    </details>
+
     <figure class="paper-figure ex-paper-fig">
       <img src="./static/images/fig1_crossed_receiver_design.png" alt="Figure 1 of the paper. (a) Replacing the host MLP output by the donor output adds the natural displacement. (b) Crossed-receiver design: one frozen update is added to many receivers, and each receiver's exact next-token effect and local sensitivity are measured." loading="lazy">
       <figcaption>Paper Figure 1: the same design, as drawn in the paper.</figcaption>
@@ -304,20 +397,29 @@
       <p>That is only part of the story. In a real model the vector is also transformed on its way to the output, and that transformation differs by receiver too. The paper separates the two: using only the receivers' own output distributions (and keeping the host's response fixed) reaches &rho; of about 0.60, while the full receiver-local score reaches 0.88 to 0.93. The ordering comes from how the two parts meet.</p>
     </div>
 
-    <h3 class="title is-4 ex-h3">Does it hold up in different places?</h3>
-    <div class="ex-depth">
-      <table class="table is-fullwidth ex-table">
-        <caption>Median within-update &rho; by depth (paper Table 3, bucket B1)</caption>
-        <thead><tr><th>Depth</th><th><i class="ex-key ex-key-q"></i>Qwen3-8B</th><th><i class="ex-key ex-key-m"></i>Mistral-7B</th></tr></thead>
-        <tbody>
-          <tr><td>about 20% (layers 7 / 6)</td><td><b>0.857</b></td><td><b>0.854</b></td></tr>
-          <tr><td>about 40% (layers 14 / 12)</td><td><b>0.871</b></td><td><b>0.911</b></td></tr>
-          <tr><td>about 60% (layers 21 / 19)</td><td><b>0.936</b></td><td><b>0.929</b></td></tr>
-          <tr><td>about 74% (layers 26 / 23)</td><td><b>0.954</b></td><td><b>0.957</b></td></tr>
-        </tbody>
-      </table>
-      <p>The same holds across three disjoint data buckets (Qwen 0.871 / 0.872 / 0.858; Mistral 0.911 / 0.928 / 0.928). Simpler explanations are much weaker: how large the vector is, or how well it lines up with the receiver's state, score near zero. Rescaling every update to the same size leaves the ordering unchanged (&rho; = 1.000).</p>
+    <h3 class="title is-4 ex-h3">Would simpler guesses do as well?</h3>
+    <div class="ex-prose">
+      <p>The paper compares the receiver-local score with six simpler predictors on the smaller control panel: how large the update is, how large the receiver&rsquo;s state is, how well they line up, two attribution-patching-style scores, and the same response without the output-distribution weighting. The receiver-local score is the strongest in both models. Size and alignment score near zero, and rescaling every update to the same size leaves the ordering unchanged.</p>
     </div>
+    <figure class="ex-chart ex-wide">
+      <figcaption class="ex-chart-title">Seven ways to guess which receivers react most <span>median within-update &rho; with exact KL (paper Table 1)</span></figcaption>
+      <svg id="chart-base" viewBox="0 0 720 400" role="img" aria-labelledby="chart-base-d"></svg>
+      <div id="chart-base-d" class="is-sr"></div>
+    </figure>
+    <p class="ex-chart-note">This is the smaller 96&times;8 control panel, so the Fisher figures (0.738 and 0.905) differ from the headline 0.872 and 0.928 from the large runs.</p>
+
+    <details class="ex-more">
+      <summary>The score, under the hood</summary>
+      <p>For a receiver <em>r</em> and update &Delta;u, the paper defines</p>
+      <p class="ex-math">Q<sub>recv</sub>(r, &Delta;u) = &frac12; v<sup>&#8868;</sup> C<sub>p</sub> v, &nbsp; where v = J(r) &Delta;u and C<sub>p</sub> = diag(p) &minus; p p<sup>&#8868;</sup></p>
+      <ul>
+        <li><strong>J(r)</strong> says how this receiver turns the hidden-state update into a change in the output logits.</li>
+        <li><strong>p</strong> is the receiver&rsquo;s own next-word distribution. C<sub>p</sub> says how much a logit change matters around it. Equivalently, v<sup>&#8868;</sup>C<sub>p</sub>v is the variance of the entries of v when the words are weighted by p.</li>
+        <li><strong>Why it should predict KL.</strong> For a small step &epsilon;, KL = &epsilon;<sup>2</sup> Q + O(&epsilon;<sup>3</sup>). This is the classical local expansion. The empirical question is whether it still ranks receivers at full dose, &epsilon; = 1.</li>
+        <li><strong>Both parts depend on the receiver:</strong> J through its downstream computation and p through its output distribution. That is why the receiver can matter twice over.</li>
+      </ul>
+      <p>Three ways of measuring agreement appear in the paper. <strong>Within-update</strong> (primary): rank the receivers for one fixed update, then take the median over updates. <strong>Pooled</strong>: all update&ndash;receiver pairs together, which can be inflated by differences between updates. <strong>Residual-rank</strong>: ranks after removing generic update and receiver effects, which is descriptive rather than a formal interaction test.</p>
+    </details>
   </div>
 </section>
 
@@ -366,6 +468,16 @@
     <div class="ex-prose">
       <p>The receiver-specific map reaches 0.316 in Qwen and 0.241 in Mistral, well above one global map (0.086, 0.109) or a map built for the wrong receiver (&minus;0.023, 0.028). That is modest, and the paper says so: there is a reusable component, not a complete rule.</p>
     </div>
+    <details class="ex-more">
+      <summary>How the footprint and the maps are defined</summary>
+      <ul>
+        <li><strong>Footprint.</strong> At a later layer, the final-token hidden state with the update added, minus the same state without it.</li>
+        <li><strong>Directional fidelity.</strong> The cosine between the original (host) footprint and a receiver&rsquo;s footprint. 1 is the same direction, 0 is perpendicular.</li>
+        <li><strong>Gain.</strong> The least-squares scalar projection of the receiver footprint onto the host footprint. Comparing it with fidelity separates simple amplification from rotation.</li>
+        <li><strong>Maps.</strong> One rank-16 PCA and ridge map per receiver, fitted on 72 updates and tested on 24 others. Baselines: identity, gain only, one global map, and another receiver&rsquo;s map. The split and hyperparameters are frozen in the public release.</li>
+        <li><strong>Why &ldquo;modest&rdquo;.</strong> On normalized error the gain over the baseline is small (0.945 against 1.000 in Qwen, 0.986 against 1.000 in Mistral), and the cosines are far from 1.</li>
+      </ul>
+    </details>
     <figure class="paper-figure ex-paper-fig">
       <img src="./static/images/fig3_receiver_maps_final.png" alt="Figure 3 of the paper: mean held-out cosine prediction of causal footprints across downstream layers for identity, gain-only, global, receiver-specific, and wrong-receiver maps in Qwen3-8B and Mistral-7B." loading="lazy">
       <figcaption>Paper Figure 3: the same comparison at every downstream layer, with &plusmn;1 standard error bands.</figcaption>
@@ -377,6 +489,12 @@
   <div class="container is-max-desktop">
     <h2 id="doubts-h" class="title is-3">Could something more boring explain it?</h2>
     <p class="ex-sub">Four natural objections, each tested on a frozen set of updates. Numbers are Qwen3-8B / Mistral-7B.</p>
+    <figure class="ex-chart ex-wide">
+      <figcaption class="ex-chart-title">The stress tests on one scoreboard <span>median within-update &rho; (paper Tables 2 and 4)</span></figcaption>
+      <svg id="chart-score" viewBox="0 0 720 560" role="img" aria-labelledby="chart-score-d"></svg>
+      <div id="chart-score-d" class="is-sr"></div>
+    </figure>
+    <p class="ex-chart-note">Read the top group as &ldquo;does the result survive?&rdquo; (high is good for the claim). In the middle group, lower than the full score means that one ingredient alone is not enough. The first three groups use 16 frozen updates &times; 15 receivers. The last row uses the separate 72/24 split.</p>
     <div class="ex-doubts">
       <details class="ex-doubt" open>
         <summary><span class="ex-q">&ldquo;It is a rounding artifact.&rdquo;</span><span class="ex-ans">0.884 / 0.930</span></summary>
@@ -395,11 +513,69 @@
         <p>At one-tenth strength, the median effect is only about 1% of the full-strength effect. The receiver ordering at one-tenth strength still matches the full-strength ordering at &rho; = 0.900 / 0.938. This does not prove the patched activations stay on the model's natural activation manifold.</p>
       </details>
     </div>
+    <div class="ex-charts ex-charts-even">
+      <figure class="ex-chart">
+        <figcaption class="ex-chart-title">Receiver-only baseline vs the Fisher score <span>held-out &rho;, 24 unseen updates</span></figcaption>
+        <svg id="chart-frag" viewBox="0 0 440 250" role="img" aria-labelledby="chart-frag-d"></svg>
+        <div id="chart-frag-d" class="is-sr"></div>
+      </figure>
+      <figure class="ex-chart">
+        <figcaption class="ex-chart-title">Is the Fisher advantage real? <span>paired difference with 95% bootstrap interval</span></figcaption>
+        <svg id="chart-fragci" viewBox="0 0 440 240" role="img" aria-labelledby="chart-fragci-d"></svg>
+        <div id="chart-fragci-d" class="is-sr"></div>
+      </figure>
+    </div>
+    <p class="ex-chart-note">A baseline that only knows which receivers are fragile does well, especially in Mistral. The Fisher score is ahead by 0.048 in both models, but the intervals include zero, so the paper does not claim it is better. What it does show is that pair-specific signal remains after generic fragility is removed (0.379 and 0.489).</p>
     <p class="ex-chart-note">The Fisher score is standard, established mathematics, not a new method. The contribution is the crossed experiment and the evidence about what does and does not explain its results.</p>
   </div>
 </section>
 
-<section class="ex-section ex-soft" id="meaning" aria-labelledby="meaning-h">
+<section class="ex-section ex-soft" id="robust" aria-labelledby="robust-h">
+  <div class="container is-max-desktop">
+    <h2 id="robust-h" class="title is-3">Does the pattern hold up elsewhere?</h2>
+    <p class="ex-sub">The same result, checked across data, depth, horizon and a different family of models. Each chart is from the paper&rsquo;s tables.</p>
+    <div class="ex-charts ex-charts-even">
+      <figure class="ex-chart">
+        <figcaption class="ex-chart-title">Three disjoint data buckets <span>median within-update &rho;</span></figcaption>
+        <svg id="chart-bucket" viewBox="0 0 440 230" role="img" aria-labelledby="chart-bucket-d"></svg>
+        <div id="chart-bucket-d" class="is-sr"></div>
+      </figure>
+      <figure class="ex-chart">
+        <figcaption class="ex-chart-title">Four depths <span>median within-update &rho;, bucket B1 (Table 3)</span></figcaption>
+        <svg id="chart-depth" viewBox="0 0 440 300" role="img" aria-labelledby="chart-depth-d"></svg>
+        <div id="chart-depth-d" class="is-sr"></div>
+      </figure>
+      <figure class="ex-chart">
+        <figcaption class="ex-chart-title">Beyond the next word <span>&rho; with KL summed over future positions (Table 6)</span></figcaption>
+        <svg id="chart-tf" viewBox="0 0 440 300" role="img" aria-labelledby="chart-tf-d"></svg>
+        <div id="chart-tf-d" class="is-sr"></div>
+      </figure>
+      <figure class="ex-chart">
+        <figcaption class="ex-chart-title">Six independently trained small models <span>Pythia-70M, ordinary transplants (Table 7)</span></figcaption>
+        <svg id="chart-pythia" viewBox="0 0 440 300" role="img" aria-labelledby="chart-pythia-d"></svg>
+        <div id="chart-pythia-d" class="is-sr"></div>
+      </figure>
+    </div>
+    <div class="ex-prose ex-robust-prose">
+      <p>Two cautions keep this honest. The teacher-forced check feeds the model the correct continuation at each step, so it is not free generation. And the Pythia runs replicate the ordinary transplant result (each update from a different host), not the crossed experiment. Removing the original-host rows changes the residual association by less than 0.003 in either model.</p>
+    </div>
+    <details class="ex-more">
+      <summary>Show the depth results as a table</summary>
+      <table class="table is-fullwidth ex-table">
+        <caption>Median within-update &rho; by depth (paper Table 3, bucket B1)</caption>
+        <thead><tr><th>Depth</th><th><i class="ex-key ex-key-q"></i>Qwen3-8B</th><th><i class="ex-key ex-key-m"></i>Mistral-7B</th></tr></thead>
+        <tbody>
+          <tr><td>about 20% (layers 7 / 6)</td><td><b>0.857</b></td><td><b>0.854</b></td></tr>
+          <tr><td>about 40% (layers 14 / 12)</td><td><b>0.871</b></td><td><b>0.911</b></td></tr>
+          <tr><td>about 60% (layers 21 / 19)</td><td><b>0.936</b></td><td><b>0.929</b></td></tr>
+          <tr><td>about 74% (layers 26 / 23)</td><td><b>0.954</b></td><td><b>0.957</b></td></tr>
+        </tbody>
+      </table>
+    </details>
+  </div>
+</section>
+
+<section class="ex-section" id="meaning" aria-labelledby="meaning-h">
   <div class="container is-max-desktop">
     <h2 id="meaning-h" class="title is-3">What this means in practice</h2>
     <div class="ex-two ex-two-top">
@@ -446,6 +622,9 @@
   <div class="container is-max-desktop">
     <h2 id="faq-h" class="title is-3">Questions people ask</h2>
     <div class="ex-faq">
+      <details><summary>If patching, steering and Fisher geometry already exist, what is actually new?</summary><p>None of the ingredients is new, and the paper says so. What is new is the control: one real update, frozen, added unchanged to many natural receivers, so that only the receiver changes. That design lets the paper measure how large the variation is, show that it is ordered rather than random, test several alternative explanations, and follow the effect&rsquo;s direction downstream. The claim concerns what a moved update does, not a new method for moving it.</p></details>
+      <details><summary>What counts as the &ldquo;receiver&rdquo;?</summary><p>The natural forward-pass branch that determines the receiver&rsquo;s state after the MLP, its own next-word distribution, and the later computation that depends on that context. The paper is explicit that it varies this whole branch. It does not claim to separate the final-token vector from everything else that later attention can use.</p></details>
+      <details><summary>Why use &ldquo;natural&rdquo; updates?</summary><p>A natural update is the difference between two real outputs the model produced. Both ends are things the model actually computes, and the vector is not optimized for any metric. That keeps the test close to what an ordinary transplant does.</p></details>
       <details><summary>Does this mean steering vectors do not work?</summary><p>No. A vector can move behavior in a useful direction across many prompts and still have a very different strength in each one. The paper measures how much the effect varies, not whether steering can succeed.</p></details>
       <details><summary>Is the Fisher score your invention?</summary><p>No. It is the standard second-order expansion of KL divergence, pulled back to the receiver. It is used here only as a diagnostic for which receivers react most. The paper does not propose a new geometry or a new steering method.</p></details>
       <details><summary>Why compare 31 receivers instead of two?</summary><p>With two receivers you only learn that they differ. With 31 you can ask whether a score ranks them correctly, and measure the spread. Each update is ranked on its own, so the answer is about receivers, not about differences between updates.</p></details>

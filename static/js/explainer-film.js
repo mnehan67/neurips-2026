@@ -31,6 +31,11 @@
   const card = (x, y, w, h, label, d, cls = 'f-box', size = 'f-md') =>
     `<g class="f-up" ${st(d)}><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="14" class="${cls}"/>` +
     `<text x="${x + w / 2}" y="${y + h / 2 + 7}" text-anchor="middle" class="f-t ${size}">${label}</text></g>`;
+  const pill = (x, y, w, label, d, cls = 'f-pill') =>
+    `<g class="f-fade" ${st(d)}><rect x="${x}" y="${y}" width="${w}" height="24" rx="12" class="${cls}"/>` +
+    `<text x="${x + w / 2}" y="${y + 16.5}" text-anchor="middle" class="f-t f-pill-text">${label}</text></g>`;
+  const lines = (x, y, arr, d, step = 24, cls = 'f-sm', anchor = 'start') =>
+    arr.map((l, k) => `<text x="${x}" y="${y + k * step}" text-anchor="${anchor}" class="f-t ${cls} f-fade" ${st(d + k * 0.12)}>${l}</text>`).join('');
   const rankOf = (arr) => {
     const idx = arr.map((v, i) => [v, i]).sort((a, b) => a[0] - b[0]);
     const r = new Array(arr.length);
@@ -208,11 +213,176 @@
 
   function s8() {
     let h = '';
-    h += vec(480, 60, 80, 90, OR, 0.1, 0.7, 8);
-    h += `<text x="480" y="214" text-anchor="middle" class="f-t f-lg f-fade" ${st(0.8)}>An internal update has no fixed effect.</text>`;
-    h += `<text x="480" y="266" text-anchor="middle" class="f-t f-lg f-bl f-fade" ${st(2.2)}>What it does depends on where it lands.</text>`;
-    h += txt(480, 350, 'So when you move a signal between runs, the destination is part of the experiment.', 'f-md', 3.8);
-    h += txt(480, 420, 'Keep scrolling for the evidence, the charts and what it means.', 'f-sm', 5.0);
+    h += vec(480, 50, 70, 90, OR, 0.1, 0.7, 8);
+    h += `<text x="480" y="188" text-anchor="middle" class="f-t f-lg f-fade" ${st(0.8)}>An internal update has no fixed effect.</text>`;
+    h += `<text x="480" y="236" text-anchor="middle" class="f-t f-lg f-bl f-fade" ${st(2.0)}>What it does depends on where it lands.</text>`;
+    h += `<g class="f-up" ${st(3.4)}><rect x="130" y="290" width="700" height="168" rx="16" class="f-box-or"/>` +
+      `<text x="480" y="326" text-anchor="middle" class="f-t f-sm f-or" style="font-weight:700;letter-spacing:.06em">WHAT IS NEW</text></g>`;
+    h += txt(480, 366, 'One real update, frozen, added to many prompts', 'f-md', 3.9);
+    h += txt(480, 396, 'measures how big, how ordered and which direction the effect is.', 'f-md', 4.5);
+    h += txt(480, 432, 'The Fisher math is standard. The experiment is the contribution.', 'f-sm', 5.2);
+    h += txt(480, 498, 'Keep scrolling for the evidence, the charts and a deeper dive.', 'f-sm', 6.0);
+    return h;
+  }
+
+  /* ---------- new scenes: what is known, what is new, and the deep dive ---------- */
+  function sKnown() {
+    let h = '';
+    h += txt(480, 62, 'Moving signals between runs is already a standard tool', 'f-md', 0.1);
+    const items = [
+      ['Activation patching', ['Swap a signal from one run', 'into another to find which', 'part of the model causes', 'a behavior.']],
+      ['Steering vectors', ['Add a saved direction to the', 'model’s state to push it', 'toward a tone or topic.']],
+      ['Fisher geometry', ['Standard math for how much', 'a small nudge to a signal', 'shifts the prediction.']]
+    ];
+    items.forEach(([t, ls], i) => {
+      const x = 40 + i * 305, d = 0.4 + i * 0.5;
+      h += `<g class="f-up" ${st(d)}><rect x="${x}" y="100" width="270" height="200" rx="16" class="f-box"/>` +
+        `<text x="${x + 22}" y="142" class="f-t f-md">${t}</text>` +
+        ls.map((l, k) => `<text x="${x + 22}" y="${176 + k * 24}" class="f-t f-sm">${l}</text>`).join('') + `</g>`;
+      h += pill(x + 22, 268, 118, 'WELL STUDIED', d + 0.5);
+    });
+    h += txt(480, 350, 'Earlier work also shows that transfer can depend on format, protocol or context.', 'f-sm', 2.8);
+    h += `<text x="480" y="418" text-anchor="middle" class="f-t f-md f-or f-fade" ${st(3.8)}>So what is still missing?</text>`;
+    return h;
+  }
+
+  function sGap() {
+    let h = '';
+    h += `<g class="f-up" ${st(0.1)}><rect x="30" y="60" width="430" height="350" rx="16" class="f-box"/></g>`;
+    h += `<g class="f-up" ${st(0.5)}><rect x="500" y="60" width="430" height="350" rx="16" class="f-box-or"/></g>`;
+    h += pill(640, 72, 150, 'NEW IN THIS PAPER', 0.9, 'f-pill-or');
+    h += txt(245, 122, 'An ordinary swap', 'f-md', 0.3);
+    h += txt(715, 122, 'Freeze the vector', 'f-md', 0.9);
+    const ys = [142, 228, 314];
+    const names = ['Prompt A', 'Prompt B', 'Prompt C'];
+    const degL = [-20, -40, 25], lenL = [100, 100, 90];
+    const rr = [8, 15, 25];
+    ys.forEach((y, i) => {
+      h += card(55, y, 130, 50, names[i], 1.4 + i * 0.4, 'f-box', 'f-sm');
+      h += vec(205, y + 25, lenL[i], degL[i], OR, 1.8 + i * 0.4, 0.6, 6);
+      h += card(525, y, 130, 50, names[i], 2.6 + i * 0.3, 'f-box', 'f-sm');
+      h += vec(675, y + 25, 100, -20, OR, 3.0 + i * 0.3, 0.6, 6);
+      h += `<circle cx="850" cy="${y + 25}" r="${rr[i]}" fill="#257de0" class="f-pop" ${st(3.9 + i * 0.3)}/>`;
+    });
+    h += `<text x="245" y="398" text-anchor="middle" class="f-t f-sm f-or f-fade" ${st(3.4)}>The vector and the prompt both change</text>`;
+    h += `<text x="715" y="398" text-anchor="middle" class="f-t f-sm f-bl f-fade" ${st(5.0)}>Only the prompt changes</text>`;
+    h += `<g class="f-up" ${st(6.0)}><rect x="130" y="436" width="700" height="58" rx="29" fill="#fff5ef" stroke="${OR}" stroke-width="1.5"/>` +
+      `<text x="480" y="472" text-anchor="middle" class="f-t f-md">The crossed-receiver experiment: one real update, many prompts</text></g>`;
+    return h;
+  }
+
+  function sScale() {
+    let h = '';
+    const X0 = 90, Y0 = 130, DX = 38, DY = 36, NC = 12, NR = 8, HOT = 3;
+    h += txt(X0 + (NC - 1) * DX / 2 + 20, 92, '31 natural receivers', 'f-md', 0.2);
+    h += `<text transform="rotate(-90 36 ${Y0 + (NR - 1) * DY / 2})" x="36" y="${Y0 + (NR - 1) * DY / 2}" text-anchor="middle" class="f-t f-md f-fade" ${st(0.2)}>512 natural updates</text>`;
+    for (let r = 0; r < NR; r++) {
+      for (let c = 0; c < NC; c++) {
+        const d = 0.4 + (r + c) * 0.05;
+        const hot = r === HOT;
+        h += `<circle cx="${X0 + c * DX}" cy="${Y0 + r * DY}" r="8.5" fill="${hot ? '#257de0' : '#d5d9de'}" class="f-pop" ${st(d, 0.35)}/>`;
+      }
+    }
+    h += `<g class="f-fade" ${st(2.4)}><rect x="${X0 - 20}" y="${Y0 + HOT * DY - 18}" width="${(NC - 1) * DX + 40}" height="36" rx="18" fill="none" stroke="${OR}" stroke-width="2.5"/></g>`;
+    h += `<text x="${X0 + (NC - 1) * DX / 2}" y="${Y0 + NR * DY + 20}" text-anchor="middle" class="f-t f-sm f-or f-fade" ${st(2.8)}>one update, added unchanged to every receiver in its row</text>`;
+    h += txt(X0 + (NC - 1) * DX + 34, Y0 + 5, '…', 'f-md', 1.4, 'start');
+    const rx = 640;
+    h += txt(rx, 150, '512 updates × 31 receivers', 'f-md', 3.0, 'start');
+    h += txt(rx, 178, '= 15,872 interventions per model', 'f-sm', 3.3, 'start');
+    h += txt(rx, 232, '2 models', 'f-md', 4.0, 'start');
+    h += txt(rx, 258, 'Qwen3-8B and Mistral-7B', 'f-sm', 4.2, 'start');
+    h += txt(rx, 310, '3 data buckets · 4 depths', 'f-md', 4.8, 'start');
+    h += txt(rx, 336, 'repeated to check it is not a fluke', 'f-sm', 5.0, 'start');
+    h += txt(rx, 388, 'Real web text · weights never changed', 'f-sm', 5.8, 'start');
+    return h;
+  }
+
+  function sDoubts() {
+    let h = '';
+    const cards = [
+      ['Rounding error?', '0.884 / 0.930', 'Exact 32-bit math ranks receivers almost the same'],
+      ['Confident prompts just move less?', '0.600 / 0.618', 'Output distribution alone is not enough'],
+      ['Some prompts are just fragile?', '0.379 / 0.489', 'Still there after removing generic fragility'],
+      ['Pushes simply too big?', '0.900 / 0.938', 'Same order at one-tenth strength']
+    ];
+    cards.forEach(([q, n, sub], i) => {
+      const x = 40 + (i % 2) * 450, y = 70 + Math.floor(i / 2) * 195, d = 0.2 + i * 1.6;
+      h += `<g class="f-up" ${st(d)}><rect x="${x}" y="${y}" width="430" height="172" rx="16" class="f-box"/>` +
+        `<text x="${x + 24}" y="${y + 38}" class="f-t f-md">${q}</text></g>`;
+      h += `<text x="${x + 24}" y="${y + 100}" class="f-t f-lg f-bl f-fade" ${st(d + 0.5)}>${n}</text>`;
+      h += `<text x="${x + 24}" y="${y + 136}" class="f-t f-sm f-fade" ${st(d + 0.9)}>${sub}</text>`;
+    });
+    h += txt(480, 508, 'Qwen3-8B / Mistral-7B · rank agreement (Spearman ρ), within each update', 'f-sm', 7.4);
+    return h;
+  }
+
+  function sMaps() {
+    let h = '';
+    h += txt(480, 62, 'Predicting how an unseen update will be rewritten', 'f-md', 0.1);
+    const rows = [
+      ['Receiver-specific map', 0.316, 0.241, true],
+      ['One global map', 0.086, 0.109],
+      ['Map from the wrong receiver', -0.023, 0.028]
+    ];
+    const X0 = 400, SC = 1000;
+    h += `<line x1="${X0}" y1="100" x2="${X0}" y2="400" stroke="#aeb3ba" stroke-width="1.5" class="f-fade" ${st(0.3)}/>`;
+    rows.forEach((r, i) => {
+      const y = 112 + i * 100, d = 0.6 + i * 1.2;
+      h += txt(X0 - 20, y + 42, r[0], r[3] ? 'f-md' : 'f-sm', d, 'end');
+      [[r[1], '#257de0'], [r[2], '#00b894']].forEach(([v, col], j) => {
+        const by = y + j * 34, w = Math.max(3, Math.abs(v) * SC);
+        const bx = v >= 0 ? 0 : -w;
+        h += `<g transform="translate(${X0} ${by})"><rect class="f-growx" ${st(d + 0.3 + j * 0.2, 0.8)} x="${bx}" y="0" width="${w}" height="26" rx="4" fill="${col}"/></g>`;
+        const lx = v >= 0 ? X0 + w + 10 : X0 + 10;
+        h += `<text x="${lx}" y="${by + 19}" class="f-t f-sm f-fade" ${st(d + 1.0)} style="font-weight:700;fill:#202328">${v.toFixed(3).replace('-', '−')}</text>`;
+      });
+    });
+    h += `<circle cx="657" cy="288" r="7" fill="#257de0"/><text x="672" y="293" class="f-t f-sm">Qwen3-8B</text>`;
+    h += `<path d="M657 306l9 9-9 9-9-9z" fill="#00b894"/><text x="672" y="321" class="f-t f-sm">Mistral-7B</text>`;
+    h += txt(480, 430, 'held-out cosine at the final layer · fit on 72 updates, tested on 24 it never saw', 'f-sm', 4.2);
+    h += `<g class="f-up" ${st(5.2)}><rect x="210" y="456" width="540" height="44" rx="22" fill="#fff5ef" stroke="${OR}" stroke-width="1.5"/>` +
+      `<text x="480" y="484" text-anchor="middle" class="f-t f-md">A modest but real reusable part, not a full rule</text></g>`;
+    return h;
+  }
+
+  function sHolds() {
+    let h = '';
+    h += txt(480, 58, 'Does the pattern hold up?', 'f-md', 0.1);
+    const rows = [
+      ['Two model families', 'Qwen3-8B and Mistral-7B'],
+      ['Three disjoint data buckets', 'ρ 0.86 to 0.93'],
+      ['Four depths in each model', 'ρ 0.85 to 0.96'],
+      ['A tenth of the strength', 'ρ 0.90 / 0.94'],
+      ['32 positions ahead (teacher-forced)', 'ρ still 0.57 / 0.81'],
+      ['Six independently trained small models', 'median ρ 0.80 (ordinary swaps)']
+    ];
+    rows.forEach(([a, b], i) => {
+      const y = 100 + i * 66, d = 0.5 + i * 1.1;
+      h += `<g class="f-up" ${st(d)}><rect x="70" y="${y}" width="820" height="52" rx="12" class="f-box"/>` +
+        `<circle cx="104" cy="${y + 26}" r="13" fill="#257de0"/>` +
+        `<path d="M97 ${y + 26}l5 5 9-10" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>` +
+        `<text x="134" y="${y + 33}" class="f-t f-md">${a}</text>` +
+        `<text x="868" y="${y + 33}" text-anchor="end" class="f-t f-sm" style="font-weight:700;fill:#1687cf">${b}</text></g>`;
+    });
+    h += txt(480, 520, 'The small-model check replicates ordinary swaps, not the crossed experiment', 'f-sm', 7.4);
+    return h;
+  }
+
+  function sMeaning() {
+    let h = '';
+    h += `<g class="f-up" ${st(0.1)}><rect x="40" y="56" width="430" height="360" rx="16" class="f-box"/></g>`;
+    h += `<g class="f-up" ${st(0.4)}><rect x="490" y="56" width="430" height="360" rx="16" class="f-box"/></g>`;
+    h += txt(64, 98, 'What it means', 'f-md', 0.4, 'start');
+    h += lines(64, 142, ['A working patch shows an effect where you', 'tried it, not a fixed, portable job.'], 1.2, 22, 'f-body');
+    h += lines(64, 220, ['One steering strength mixes the vector with', 'how sensitive each prompt is.'], 2.6, 22, 'f-body');
+    h += lines(64, 298, ['A portability check: hold the update fixed,', 'test many prompts, report the spread,', 'and try a smaller dose.'], 4.0, 22, 'f-body');
+    h += txt(514, 98, 'What it does not say', 'f-md', 0.7, 'start');
+    h += lines(514, 142, ['Steering is unreliable.'], 1.8, 22, 'f-body');
+    h += lines(514, 186, ['Linear representations do not exist.'], 2.6, 22, 'f-body');
+    h += lines(514, 230, ['Every intervention needs its own tuning.'], 3.4, 22, 'f-body');
+    h += lines(514, 274, ['A high sensitivity score means the', 'change is a good one.'], 4.2, 22, 'f-body');
+    h += `<text x="480" y="456" text-anchor="middle" class="f-t f-md f-fade" ${st(5.8)}>Limits</text>`;
+    h += txt(480, 486, 'Final-token MLP updates · one checkpoint per model · teacher-forced, not free generation', 'f-sm', 6.2);
     return h;
   }
 
@@ -223,16 +393,30 @@
       cap: 'Along the way, the model produces internal signals, drawn here as arrows. Different text produces different signals.' },
     { title: 'Copying a signal means adding a difference', dur: 9, build: s3,
       cap: 'Researchers copy signals between runs to find out what they do, or to steer a model. Swapping one signal for another is the same as adding the difference between them: the update.' },
+    { title: 'What is already known', dur: 8, build: sKnown,
+      cap: 'Moving signals between runs is a standard tool: activation patching to find causes, steering vectors to change behavior, and Fisher geometry to measure local sensitivity. Earlier work has also noted that transfer can depend on format or context.' },
+    { title: 'What is new: freeze the vector', dur: 10, build: sGap,
+      cap: 'In an ordinary swap, the vector and the prompt both change, so you cannot tell which one explains the result. This paper holds the vector exactly fixed and changes only the prompt that receives it.' },
     { title: 'The question', dur: 6.5, build: s4,
       cap: 'So here is the question. If we add this exact same arrow to different prompts, will it do the same thing every time?' },
+    { title: 'The test, at scale', dur: 8, build: sScale,
+      cap: 'Each real update is added to 31 other natural prompts, for 512 updates, in two models, across three data buckets and four depths. The model’s weights never change.' },
     { title: 'The answer is no', dur: 10, build: s5,
       cap: 'It does not. The same arrow barely moves one prediction and swings another. For a typical update, the largest and smallest effects across 31 prompts differ by more than 1,000 times.' },
     { title: 'It is not random', dur: 9, build: s6,
       cap: 'The pattern is predictable. A standard local score can rank which prompts will react most. Here is the real result for one update and 31 prompts.' },
+    { title: 'Four boring explanations, tested', dur: 11, build: sDoubts,
+      cap: 'Is it rounding error, confident prompts that simply move less, prompts that are fragile to everything, or pushes that were too big? Each is tested. Some explain part of it, but none explains the ordering alone.' },
     { title: 'The direction changes too', dur: 10, build: s7,
       cap: 'The effect does not only get bigger or smaller. As it moves through the layers, the receiving prompt can turn it: by the last layer the two effects are almost unrelated.' },
-    { title: 'The takeaway', dur: 7.5, build: s8,
-      cap: 'A vector’s effect is not carried by the vector alone. When you move an activation, the place it lands is part of the intervention.' }
+    { title: 'Part of the rewrite is reusable', dur: 9, build: sMaps,
+      cap: 'The rewriting is not arbitrary. A map fitted to each receiver predicts part of an unseen update’s effect, far better than one global map or the wrong receiver’s map. It is modest, not a full rule.' },
+    { title: 'It holds up', dur: 9, build: sHolds,
+      cap: 'The pattern repeats across two models, three data buckets, four depths, a smaller dose, and a longer horizon. A separate check on six small models replicates ordinary swaps.' },
+    { title: 'What it means, and what it does not', dur: 10, build: sMeaning,
+      cap: 'A patch that works shows an effect where it was tried, not a portable job. One steering strength mixes the vector with each prompt’s sensitivity. The paper does not say steering is unreliable, and it has clear limits.' },
+    { title: 'The takeaway', dur: 8, build: s8,
+      cap: 'A vector’s effect is not carried by the vector alone: the place it lands is part of the intervention. What is new is the clean experiment that measures how big, how ordered and which direction that dependence is.' }
   ];
 
   /* ---------- build DOM ---------- */

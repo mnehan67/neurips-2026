@@ -214,3 +214,62 @@ a:focus-visible, button:focus-visible, summary:focus-visible, input:focus-visibl
 
 #stage-svg.show-2 .ex-note-1, #stage-svg.show-3 .ex-note-1, #stage-svg.show-4 .ex-note-1 { opacity: 0; }
 .ex-tip strong { color: #fff; }
+
+/* ---------- what is new, setup, deep dive ---------- */
+.ex-newgrid { display: grid; grid-template-columns: 1fr 1.25fr; gap: 1.2rem; margin: 1.8rem 0 1.2rem; align-items: start; }
+.ex-newcol { padding: 1.2rem 1.4rem; border-radius: 14px; border: 1px solid var(--ex-line); background: var(--ex-soft); }
+.ex-newcol h3 { font-family: 'Google Sans','Noto Sans',sans-serif; font-size: 1.15rem; margin: 0 0 .7rem; color: #202328; }
+.ex-newcol ul, .ex-newcol ol { margin: 0; padding-left: 1.15rem; font-size: .95rem; line-height: 1.6; color: #3d4248; }
+.ex-newcol li + li { margin-top: .6rem; }
+.ex-newcol li::marker { color: var(--ex-muted); font-weight: 700; }
+.ex-added { background: #fffaf7; border-color: #f6c3aa; }
+.ex-added li::marker { color: #c4501e; }
+.ex-notnew { max-width: none; margin: 0; }
+.ex-notnew h3 { margin-bottom: .5rem; }
+.ex-reltable { overflow-x: auto; }
+.ex-rel, .ex-setup { max-width: none; }
+.ex-rel td, .ex-setup td { vertical-align: top; font-size: .92rem; line-height: 1.5; }
+.ex-rel td:first-child { min-width: 14rem; }
+.ex-rel td span { display: block; margin-top: .2rem; font-size: .8rem; color: var(--ex-muted); }
+.ex-setup td:first-child { white-space: nowrap; }
+
+.ex-numbers { display: grid; grid-template-columns: repeat(3, 1fr); gap: .8rem; margin: 1.6rem 0 0; }
+.ex-numbers div { padding: .8rem 1rem; border: 1px solid var(--ex-line); border-radius: 12px; background: #fff; }
+.ex-numbers b { display: block; font-family: 'Google Sans','Noto Sans',sans-serif; font-size: 1.7rem; letter-spacing: -.02em; color: var(--blue-dark); font-variant-numeric: tabular-nums; line-height: 1.15; }
+.ex-numbers span { font-size: .86rem; color: var(--ex-muted); line-height: 1.4; }
+
+.ex-more { margin: 1.4rem 0 0; border: 1px solid var(--ex-line); border-radius: 12px; background: #fff; max-width: 800px; }
+.ex-more summary { cursor: pointer; padding: .8rem 1.1rem; font-weight: 700; font-family: 'Google Sans','Noto Sans',sans-serif; list-style: none; display: flex; justify-content: space-between; }
+.ex-more summary::-webkit-details-marker { display: none; }
+.ex-more summary::after { content: '+'; font-size: 1.3rem; line-height: 1; color: var(--ex-muted); }
+.ex-more[open] summary::after { content: '\2212'; }
+.ex-more > :not(summary) { margin-left: 1.1rem; margin-right: 1.1rem; }
+.ex-more p { font-size: .96rem; line-height: 1.65; color: #3d4248; margin-top: .5rem; }
+.ex-more ul { padding-left: 1.1rem; font-size: .95rem; line-height: 1.6; color: #3d4248; margin-top: .5rem; }
+.ex-more li + li { margin-top: .45rem; }
+.ex-more > :last-child { margin-bottom: 1rem; }
+.ex-math { padding: .7rem 1rem; background: var(--ex-soft); border-radius: 8px; font-family: 'Noto Sans', sans-serif; font-size: 1.02rem !important; color: #202328 !important; overflow-x: auto; }
+.ex-more table { width: calc(100% - 2.2rem); }
+
+.ex-wide { margin: 1.2rem 0 0; max-width: 820px; }
+.ex-charts-even { grid-template-columns: 1fr 1fr; margin-top: 1.2rem; }
+.ex-chart .ex-hdr { font-size: 12px; letter-spacing: .03em; }
+.ex-chart .ex-bar { transition: opacity .15s; }
+.ex-chart .ex-bar:hover { opacity: .8; }
+.ex-robust-prose { margin-top: 1.4rem; }
+
+@media (max-width: 800px) {
+  .ex-newgrid, .ex-charts-even { grid-template-columns: 1fr; }
+  .ex-numbers { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 480px) { .ex-numbers { grid-template-columns: 1fr; } }
+.ex-newcol ul, .ex-panel ul, .ex-more ul { list-style: disc; }
+.ex-newcol ol { list-style: decimal; }
+.ex-newcol h3, .ex-panel h3, .ex-callout h3 { font-weight: 700; }
+.ex-more table { max-width: calc(100% - 2.2rem); table-layout: auto; }
+@media (max-width: 800px) {
+  .ex-rel { min-width: 640px; }
+  .ex-setup { min-width: 560px; }
+  .ex-more .ex-table th, .ex-more .ex-table td { padding: .5em .4em; }
+  .ex-more .ex-table { font-size: .9rem; }
+}

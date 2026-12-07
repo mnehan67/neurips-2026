@@ -42,6 +42,12 @@
 .f-slab-hot { fill: #dcebfc; stroke: #257de0; stroke-width: 2; }
 .f-slab-text { font-size: 14px; fill: #4a4f56; }
 
+.f-body { font-size: 17px; fill: #3d4248; }
+.f-pill { fill: #eef0f2; }
+.f-pill-or { fill: #ffe9dc; }
+.f-pill-text { font-size: 12.5px; font-weight: 700; fill: #5f646b; letter-spacing: .05em; }
+.f-pill-or + .f-pill-text, .f-pill-or ~ .f-pill-text { fill: #c4501e; }
+
 .film-scene { display: none; }
 .film-scene:first-of-type { display: block; }
 .film-ready .film-scene { display: none; }
