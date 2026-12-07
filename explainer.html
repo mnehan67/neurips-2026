@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/nerfies/nerfies.github.io@main/static/css/bulma.min.css">
   <link rel="stylesheet" href="./static/css/index.css">
   <link rel="stylesheet" href="./static/css/explainer.css">
+  <link rel="stylesheet" href="./static/css/explainer-film.css">
 </head>
 <body class="ex-body">
 
@@ -17,6 +18,7 @@
   <div class="ex-nav-inner">
     <a class="ex-back" href="./index.html">&larr; Project page</a>
     <ul class="ex-toc">
+      <li><a href="#film-sec" data-sec="film-sec">Animation</a></li>
       <li><a href="#idea" data-sec="idea">The idea</a></li>
       <li><a href="#experiment" data-sec="experiment">Experiment</a></li>
       <li><a href="#size" data-sec="size">Size</a></li>
@@ -36,6 +38,32 @@
     <p class="ex-meta">Muhammed Nehan &middot; NeurIPS 2026 Workshops (NewInML, MusIML) &middot; about 8 minutes</p>
   </div>
 </header>
+
+<section class="ex-section ex-film-sec" id="film-sec" aria-labelledby="film-h">
+  <div class="container is-max-desktop">
+    <h2 id="film-h" class="ex-kicker">The whole idea in about a minute</h2>
+    <div class="ex-film" id="film" tabindex="-1">
+      <div class="ex-film-stage">
+        <svg id="film-svg" viewBox="0 0 960 540" role="img" aria-label="Animation in eight scenes. A language model predicts the next word. Its layers produce internal signals. Swapping one signal for another equals adding their difference, the update. Adding the same update to different prompts changes the prediction by very different amounts, in a pattern that can be predicted, and it also rotates the effect's direction. So an update's effect depends on where it lands. The captions below tell the same story in text."></svg>
+        <button type="button" class="ex-film-start" id="film-start" aria-label="Play the animation"><svg viewBox="0 0 16 16" aria-hidden="true" fill="currentColor"><path d="M4 2.5v11l9-5.5z"/></svg></button>
+      </div>
+      <div class="ex-film-cap">
+        <div class="ex-film-scene" id="film-scene"></div>
+        <p class="ex-film-text" id="film-text" aria-live="polite"></p>
+      </div>
+      <div class="ex-film-bar">
+        <div class="ex-film-btns">
+          <button type="button" class="ex-film-btn" id="film-prev" aria-label="Previous scene"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2.5h2v11H3zM13 2.5v11L6 8z"/></svg></button>
+          <button type="button" class="ex-film-btn is-main" id="film-play" aria-label="Play animation"></button>
+          <button type="button" class="ex-film-btn" id="film-next" aria-label="Next scene"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M11 2.5h2v11h-2zM3 2.5l7 5.5-7 5.5z"/></svg></button>
+        </div>
+        <div class="ex-film-segs" id="film-segs" role="group" aria-label="Scenes"></div>
+        <div class="ex-film-count" id="film-count" aria-hidden="true"></div>
+      </div>
+    </div>
+    <noscript><p class="ex-chart-note">This animation needs JavaScript. The sections below tell the same story in text and charts.</p></noscript>
+  </div>
+</section>
 
 <section class="ex-section ex-tldr" aria-labelledby="tldr-h">
   <div class="container is-max-desktop">
@@ -443,5 +471,6 @@
 <div id="ex-tip" class="ex-tip" role="status" hidden></div>
 <script src="./static/js/explainer-data.js"></script>
 <script src="./static/js/explainer.js"></script>
+<script src="./static/js/explainer-film.js"></script>
 </body>
 </html>
