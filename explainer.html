@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="description" content="A plain-language, visual walkthrough of Transformer MLP Transplants Depend on the Receiving State: the same internal vector can have wildly different effects depending on the context that receives it.">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>The Paper Explained: MLP Transplants and the Receiving State</title>
+
+  <link href="https://fonts.googleapis.com/css?family=Google+Sans|Noto+Sans|Castoro" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/nerfies/nerfies.github.io@main/static/css/bulma.min.css">
+  <link rel="stylesheet" href="./static/css/index.css">
+  <link rel="stylesheet" href="./static/css/explainer.css">
+</head>
+<body class="ex-body">
+
+<nav class="ex-nav" aria-label="Page sections">
+  <div class="ex-nav-inner">
+    <a class="ex-back" href="./index.html">&larr; Project page</a>
+    <ul class="ex-toc">
+      <li><a href="#idea" data-sec="idea">The idea</a></li>
+      <li><a href="#experiment" data-sec="experiment">Experiment</a></li>
+      <li><a href="#size" data-sec="size">Size</a></li>
+      <li><a href="#direction" data-sec="direction">Direction</a></li>
+      <li><a href="#doubts" data-sec="doubts">Doubts</a></li>
+      <li><a href="#meaning" data-sec="meaning">Meaning</a></li>
+      <li><a href="#faq" data-sec="faq">FAQ</a></li>
+    </ul>
+  </div>
+</nav>
+
+<header class="ex-hero">
+  <div class="container is-max-desktop">
+    <div class="hero-pill">The paper, explained</div>
+    <h1 class="title is-1 ex-title">One vector, many outcomes</h1>
+    <p class="ex-lede">A visual walkthrough of <em>Transformer MLP Transplants Depend on the Receiving State</em>. No equations needed. Every chart below is drawn from the paper's released result files.</p>
+    <p class="ex-meta">Muhammed Nehan &middot; NeurIPS 2026 Workshops (NewInML, MusIML) &middot; about 8 minutes</p>
+  </div>
+</header>
+
+<section class="ex-section ex-tldr" aria-labelledby="tldr-h">
+  <div class="container is-max-desktop">
+    <h2 id="tldr-h" class="ex-kicker">The short version</h2>
+    <div class="ex-tldr-grid">
+      <div class="ex-stat">
+        <div class="ex-stat-num">&gt;1,000&times;</div>
+        <p>Take one internal vector from a language model and add it, unchanged, to many different prompts. Its effect on the next-word prediction can differ by more than a thousandfold from one prompt to another.</p>
+      </div>
+      <div class="ex-stat">
+        <div class="ex-stat-num">0.86&ndash;0.93</div>
+        <p>That variation is not random. A standard local sensitivity score ranks which prompts react most, with a rank correlation of 0.858&ndash;0.928 across both models.</p>
+      </div>
+      <div class="ex-stat">
+        <div class="ex-stat-num">0.03</div>
+        <p>The receiving prompt changes the direction of the effect too. By the last layer, the original direction and the receiver's direction are almost unrelated (cosine 0.030 and 0.037).</p>
+      </div>
+    </div>
+    <p class="ex-claim"><strong>The claim:</strong> an internal update has no fixed, portable effect. The context that receives it is part of the intervention.</p>
+  </div>
+</section>
+
+<section class="ex-section" id="idea" aria-labelledby="idea-h">
+  <div class="container is-max-desktop">
+    <h2 id="idea-h" class="title is-3">Why this question matters</h2>
+    <div class="ex-prose">
+      <p>Many tools for studying and steering language models move something from inside one run of the model into another. <strong>Activation patching</strong> swaps internal activations to find which parts of a model cause a behavior. <strong>Steering vectors</strong> add a saved direction to the model's internal state to push it toward, say, a different tone or topic.</p>
+      <p>Both rely on an unstated assumption: the vector <em>carries its effect with it</em>. Move it to a new prompt and it should do roughly what it did before. The paper tests that assumption directly.</p>
+    </div>
+
+    <div class="ex-two">
+      <figure class="ex-model ex-model-a">
+        <div class="ex-model-tag">The assumption</div>
+        <h3>A vector is like a message</h3>
+        <svg viewBox="0 0 320 130" role="img" aria-label="Diagram: one orange arrow enters three different boxes and produces the same-sized result in each.">
+          <g class="ex-svg-text">
+            <rect x="10" y="12" width="70" height="34" rx="6" class="ex-box"/><text x="45" y="34" text-anchor="middle">prompt A</text>
+            <rect x="10" y="48" width="70" height="34" rx="6" class="ex-box"/><text x="45" y="70" text-anchor="middle">prompt B</text>
+            <rect x="10" y="84" width="70" height="34" rx="6" class="ex-box"/><text x="45" y="106" text-anchor="middle">prompt C</text>
+            <path d="M80 29 H220 M80 65 H220 M80 101 H220" class="ex-orange-line"/>
+            <circle cx="250" cy="29" r="14" class="ex-dot"/><circle cx="250" cy="65" r="14" class="ex-dot"/><circle cx="250" cy="101" r="14" class="ex-dot"/>
+            <text x="284" y="69" text-anchor="start" class="ex-note">same<tspan x="284" dy="13">effect</tspan></text>
+          </g>
+        </svg>
+        <p>Whatever the receiver, the same vector produces the same change.</p>
+      </figure>
+      <figure class="ex-model ex-model-b">
+        <div class="ex-model-tag">What the paper finds</div>
+        <h3>A vector is like an input</h3>
+        <svg viewBox="0 0 320 130" role="img" aria-label="Diagram: one orange arrow enters three different boxes and produces a small, medium and large result.">
+          <g class="ex-svg-text">
+            <rect x="10" y="12" width="70" height="34" rx="6" class="ex-box"/><text x="45" y="34" text-anchor="middle">prompt A</text>
+            <rect x="10" y="48" width="70" height="34" rx="6" class="ex-box"/><text x="45" y="70" text-anchor="middle">prompt B</text>
+            <rect x="10" y="84" width="70" height="34" rx="6" class="ex-box"/><text x="45" y="106" text-anchor="middle">prompt C</text>
+            <path d="M80 29 H220 M80 65 H220 M80 101 H220" class="ex-orange-line"/>
+            <circle cx="250" cy="29" r="4" class="ex-dot"/><circle cx="250" cy="65" r="10" class="ex-dot"/><circle cx="250" cy="101" r="20" class="ex-dot"/>
+            <text x="284" y="69" text-anchor="start" class="ex-note">effect<tspan x="284" dy="13">varies</tspan></text>
+          </g>
+        </svg>
+        <p>The same vector is read through the receiver's own state, so its effect depends on where it lands.</p>
+      </figure>
+    </div>
+
+    <div class="ex-glossary" aria-label="Words used on this page">
+      <h3 class="ex-kicker">Words you will see</h3>
+      <dl>
+        <div><dt>Receiver</dt><dd>The prompt (and the model's internal state while reading it) that the vector is added to.</dd></div>
+        <div><dt>Displacement, &Delta;u</dt><dd>The difference between two real MLP outputs the model produced on two different prompts. It is the vector being moved.</dd></div>
+        <div><dt>KL divergence</dt><dd>How different two next-word probability distributions are. Zero means identical. Larger means the prediction moved more.</dd></div>
+        <div><dt>Fisher score</dt><dd>A cheap, local estimate of how much a tiny nudge would change the prediction at one particular receiver.</dd></div>
+        <div><dt>Spearman &rho;</dt><dd>How well two rankings agree. 1 is a perfect match, 0 is no relationship.</dd></div>
+        <div><dt>Footprint</dt><dd>The change a vector leaves in the model's hidden state at a later layer, compared with a run without it.</dd></div>
+      </dl>
+    </div>
+  </div>
+</section>
+
+<section class="ex-section ex-soft" id="experiment" aria-labelledby="exp-h">
+  <div class="container is-max-desktop">
+    <h2 id="exp-h" class="title is-3">The experiment in four steps</h2>
+    <p class="ex-sub">An ordinary transplant changes two things at once: the vector and the context. This design changes only the context.</p>
+
+    <div class="ex-stepper" id="stepper">
+      <ol class="ex-steps" role="tablist" aria-label="Experiment steps">
+        <li><button type="button" role="tab" data-step="1" class="is-active"><span>1</span> Take a real update</button></li>
+        <li><button type="button" role="tab" data-step="2"><span>2</span> Freeze it</button></li>
+        <li><button type="button" role="tab" data-step="3"><span>3</span> Add it to many receivers</button></li>
+        <li><button type="button" role="tab" data-step="4"><span>4</span> Measure the change</button></li>
+      </ol>
+      <div class="ex-stage">
+        <svg viewBox="0 0 960 330" id="stage-svg" class="show-1" role="img" aria-label="Diagram of the four experiment steps">
+          <defs>
+            <marker id="arr-grey" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#8a8f96"/></marker>
+            <marker id="arr-or" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#f36c32"/></marker>
+          </defs>
+          <g class="ex-svg-text">
+            <g data-step="1">
+              <rect x="20" y="24" width="120" height="44" rx="8" class="ex-box"/><text x="80" y="51" text-anchor="middle">host prompt i</text>
+              <path d="M140 46H172" class="ex-grey-line" marker-end="url(#arr-grey)"/>
+              <rect x="176" y="24" width="76" height="44" rx="8" class="ex-box ex-fill"/><text x="214" y="51" text-anchor="middle">MLP</text>
+              <path d="M252 46H284" class="ex-grey-line" marker-end="url(#arr-grey)"/>
+              <rect x="288" y="24" width="60" height="44" rx="8" class="ex-box"/><text x="318" y="51" text-anchor="middle">u<tspan baseline-shift="sub" font-size="12">i</tspan></text>
+
+              <rect x="20" y="108" width="120" height="44" rx="8" class="ex-box"/><text x="80" y="135" text-anchor="middle">donor prompt j</text>
+              <path d="M140 130H172" class="ex-grey-line" marker-end="url(#arr-grey)"/>
+              <rect x="176" y="108" width="76" height="44" rx="8" class="ex-box ex-fill"/><text x="214" y="135" text-anchor="middle">MLP</text>
+              <path d="M252 130H284" class="ex-grey-line" marker-end="url(#arr-grey)"/>
+              <rect x="288" y="108" width="60" height="44" rx="8" class="ex-box"/><text x="318" y="135" text-anchor="middle">u<tspan baseline-shift="sub" font-size="12">j</tspan></text>
+
+              <path d="M318 68V92M318 152V176" class="ex-grey-line"/>
+              <rect x="170" y="190" width="220" height="64" rx="10" class="ex-delta"/>
+              <text x="280" y="228" text-anchor="middle" class="ex-delta-text">&Delta;u = u<tspan baseline-shift="sub" font-size="13">j</tspan> &minus; u<tspan baseline-shift="sub" font-size="13">i</tspan></text>
+              <text x="280" y="280" text-anchor="middle" class="ex-note ex-note-1">a natural update: both ends are real model outputs</text>
+            </g>
+            <g data-step="2">
+              <rect x="160" y="180" width="240" height="84" rx="14" class="ex-ring"/>
+              <text x="280" y="296" text-anchor="middle" class="ex-orange-text">frozen: identical on every branch</text>
+            </g>
+            <g data-step="3">
+              <path d="M392 222C440 222 440 54 478 54" class="ex-orange-line" marker-end="url(#arr-or)"/>
+              <path d="M392 222C440 222 440 148 478 148" class="ex-orange-line" marker-end="url(#arr-or)"/>
+              <path d="M392 222C440 222 440 242 478 242" class="ex-orange-line" marker-end="url(#arr-or)"/>
+              <text x="440" y="40" class="ex-orange-text" text-anchor="middle">+&Delta;u</text>
+              <rect x="482" y="30" width="150" height="48" rx="8" class="ex-box"/><text x="557" y="59" text-anchor="middle">receiver r<tspan baseline-shift="sub" font-size="12">1</tspan></text>
+              <rect x="482" y="124" width="150" height="48" rx="8" class="ex-box"/><text x="557" y="153" text-anchor="middle">receiver r<tspan baseline-shift="sub" font-size="12">2</tspan></text>
+              <rect x="482" y="218" width="150" height="48" rx="8" class="ex-box"/><text x="557" y="247" text-anchor="middle">receiver r<tspan baseline-shift="sub" font-size="12">3</tspan></text>
+              <path d="M632 54H664" class="ex-grey-line" marker-end="url(#arr-grey)"/><path d="M632 148H664" class="ex-grey-line" marker-end="url(#arr-grey)"/><path d="M632 242H664" class="ex-grey-line" marker-end="url(#arr-grey)"/>
+              <rect x="668" y="30" width="96" height="48" rx="8" class="ex-box ex-fill"/><text x="716" y="59" text-anchor="middle">rest of model</text>
+              <rect x="668" y="124" width="96" height="48" rx="8" class="ex-box ex-fill"/><text x="716" y="153" text-anchor="middle">rest of model</text>
+              <rect x="668" y="218" width="96" height="48" rx="8" class="ex-box ex-fill"/><text x="716" y="247" text-anchor="middle">rest of model</text>
+              <path d="M764 54H796" class="ex-grey-line" marker-end="url(#arr-grey)"/><path d="M764 148H796" class="ex-grey-line" marker-end="url(#arr-grey)"/><path d="M764 242H796" class="ex-grey-line" marker-end="url(#arr-grey)"/>
+              <text x="620" y="302" text-anchor="middle" class="ex-note">each receiver is a different natural prompt</text>
+            </g>
+            <g data-step="4">
+              <g class="ex-out"><rect x="800" y="24" width="140" height="60" rx="8" class="ex-out-box"/>
+                <rect x="814" y="58" width="16" height="12" class="ex-bar-before"/><rect x="814" y="46" width="16" height="12" class="ex-bar-after"/>
+                <text x="850" y="52" class="ex-out-text">KL small</text></g>
+              <g class="ex-out"><rect x="800" y="118" width="140" height="60" rx="8" class="ex-out-box"/>
+                <rect x="814" y="152" width="16" height="12" class="ex-bar-before"/><rect x="814" y="138" width="16" height="14" class="ex-bar-after"/>
+                <text x="850" y="146" class="ex-out-text">KL larger</text></g>
+              <g class="ex-out"><rect x="800" y="212" width="140" height="60" rx="8" class="ex-out-box ex-out-strong"/>
+                <rect x="814" y="246" width="16" height="12" class="ex-bar-before"/><rect x="814" y="226" width="16" height="20" class="ex-bar-after"/>
+                <text x="850" y="240" class="ex-out-text">KL large</text></g>
+              <text x="870" y="304" text-anchor="middle" class="ex-note">illustration</text>
+            </g>
+          </g>
+        </svg>
+      </div>
+      <div class="ex-step-copy" id="step-copy" aria-live="polite"></div>
+      <div class="ex-step-nav">
+        <button type="button" class="button is-light is-rounded" id="step-prev">Back</button>
+        <button type="button" class="button is-dark is-rounded" id="step-next">Next</button>
+      </div>
+    </div>
+
+    <ul class="ex-facts">
+      <li><strong>Models:</strong> Qwen3-8B and Mistral-7B-v0.3, weights never changed.</li>
+      <li><strong>Where:</strong> the MLP at about 40% depth (layer 14 and layer 12), at the last token of a 64-token passage from C4.</li>
+      <li><strong>How many:</strong> 512 natural updates per data bucket, each added to 31 other receivers, in three disjoint buckets.</li>
+    </ul>
+
+    <figure class="paper-figure ex-paper-fig">
+      <img src="./static/images/fig1_crossed_receiver_design.png" alt="Figure 1 of the paper. (a) Replacing the host MLP output by the donor output adds the natural displacement. (b) Crossed-receiver design: one frozen update is added to many receivers, and each receiver's exact next-token effect and local sensitivity are measured." loading="lazy">
+      <figcaption>Paper Figure 1: the same design, as drawn in the paper.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="ex-section" id="size" aria-labelledby="size-h">
+  <div class="container is-max-desktop">
+    <div class="ex-badge">Finding 1</div>
+    <h2 id="size-h" class="title is-3">The same vector can matter a lot, or hardly at all</h2>
+    <div class="ex-prose">
+      <p>Below is the real result for single updates. Each dot is one receiver. The update is identical for every dot; only the prompt it lands in changes. The vertical axis is how far the next-word prediction moved (KL divergence, log scale, so each gridline is ten times the one below).</p>
+    </div>
+
+    <div class="ex-controls" role="group" aria-label="Choose model and update">
+      <fieldset class="ex-seg" aria-label="Model">
+        <legend class="is-sr">Model</legend>
+        <label><input type="radio" name="size-model" value="qwen" checked><span><i class="ex-key ex-key-q"></i>Qwen3-8B</span></label>
+        <label><input type="radio" name="size-model" value="mistral"><span><i class="ex-key ex-key-m"></i>Mistral-7B</span></label>
+      </fieldset>
+      <fieldset class="ex-seg" aria-label="Update">
+        <legend class="is-sr">Update</legend>
+        <label><input type="radio" name="size-disp" value="0" checked><span>Update 0</span></label>
+        <label><input type="radio" name="size-disp" value="1"><span>Update 1</span></label>
+        <label><input type="radio" name="size-disp" value="2"><span>Update 2</span></label>
+      </fieldset>
+    </div>
+
+    <div class="ex-charts">
+      <figure class="ex-chart">
+        <figcaption class="ex-chart-title">How far the prediction moved, receiver by receiver <span>sorted smallest to largest</span></figcaption>
+        <svg id="chart-spread" viewBox="0 0 560 320" role="img" aria-labelledby="chart-spread-d"></svg>
+        <div id="chart-spread-d" class="is-sr"></div>
+      </figure>
+      <figure class="ex-chart">
+        <figcaption class="ex-chart-title">Can a cheap score predict the order? <span>predicted rank vs actual rank</span></figcaption>
+        <svg id="chart-rank" viewBox="0 0 400 320" role="img" aria-labelledby="chart-rank-d"></svg>
+        <div id="chart-rank-d" class="is-sr"></div>
+      </figure>
+    </div>
+    <p class="ex-chart-note">Real data: bucket B2, update IDs 0, 1 and 2 (chosen by ID, not by how well they look), the 31 alternative receivers. This is paper Figure 5, made interactive. Hover or focus a dot to see the same receiver in both charts.</p>
+
+    <div class="ex-callout-row">
+      <div class="ex-callout">
+        <h3>How big is the spread, typically?</h3>
+        <p>Across all 512 updates in bucket B2, the largest effect divided by the smallest has a median of about 10<sup>4.8</sup> in Qwen3-8B and 10<sup>3.3</sup> in Mistral-7B. For 99.4% of updates the spread is at least 100&times;.</p>
+      </div>
+      <div class="ex-callout">
+        <h3>What does ρ mean here?</h3>
+        <p>Line up the 31 receivers by the cheap score, then by the real effect. &rho; = 1 would mean identical order. The median over updates is <strong>0.872</strong> in Qwen and <strong>0.928</strong> in Mistral. Each update is ranked on its own, so differences between updates cannot create the match.</p>
+      </div>
+    </div>
+
+    <figure class="paper-figure ex-paper-fig">
+      <img src="./static/images/fig2_crossed_hexbin_final.png" alt="Figure 2 of the paper: receiver-local Fisher score versus exact full-dose KL for 512 frozen displacements, each applied to 31 alternative receivers, in Qwen3-8B and Mistral-7B." loading="lazy">
+      <figcaption>Paper Figure 2: all 15,872 interventions per model at once. Darker means more interventions. The points follow the diagonal, so the cheap score tracks the real effect.</figcaption>
+    </figure>
+
+    <h3 class="title is-4 ex-h3">Why would the receiver matter this much?</h3>
+    <div class="ex-prose">
+      <p>One reason is the receiver's own confidence. Try the toy below: both receivers get exactly the same push to the same candidate word. At modest push sizes, a receiver that is already almost sure of its answer moves much less than an undecided one. Push hard enough and either will move.</p>
+    </div>
+    <div class="ex-toy" id="toy">
+      <div class="ex-toy-ctl">
+        <label for="toy-push"><strong>Push toward word D</strong> (same for both)</label>
+        <input id="toy-push" type="range" min="0" max="5" step="0.1" value="3">
+        <output id="toy-push-out" for="toy-push">+3.0</output>
+      </div>
+      <div class="ex-toy-grid">
+        <div class="ex-toy-card"><h4>Receiver 1: nearly sure</h4><div class="ex-toy-bars" data-recv="a"></div><p class="ex-toy-kl">KL = <strong data-kl="a"></strong></p></div>
+        <div class="ex-toy-card"><h4>Receiver 2: undecided</h4><div class="ex-toy-bars" data-recv="b"></div><p class="ex-toy-kl">KL = <strong data-kl="b"></strong></p></div>
+      </div>
+      <p class="ex-toy-legend"><i class="ex-bar-b"></i> before the push <i class="ex-bar-a"></i> after the push. Toy example with four made-up words and invented probabilities; real models choose among well over 100,000 tokens.</p>
+    </div>
+    <div class="ex-prose">
+      <p>That is only part of the story. In a real model the vector is also transformed on its way to the output, and that transformation differs by receiver too. The paper separates the two: using only the receivers' output confidence (and keeping the host's response fixed) reaches &rho; &asymp; 0.60, while the full receiver-local score reaches 0.88 to 0.93. The ordering comes from how the two parts meet.</p>
+    </div>
+
+    <h3 class="title is-4 ex-h3">Does it hold up in different places?</h3>
+    <div class="ex-depth">
+      <table class="table is-fullwidth ex-table">
+        <caption>Median within-update &rho; by depth (paper Table 3, bucket B1)</caption>
+        <thead><tr><th>Depth</th><th><i class="ex-key ex-key-q"></i>Qwen3-8B</th><th><i class="ex-key ex-key-m"></i>Mistral-7B</th></tr></thead>
+        <tbody>
+          <tr><td>about 20% (layers 7 / 6)</td><td><b>0.857</b></td><td><b>0.854</b></td></tr>
+          <tr><td>about 40% (layers 14 / 12)</td><td><b>0.871</b></td><td><b>0.911</b></td></tr>
+          <tr><td>about 60% (layers 21 / 19)</td><td><b>0.936</b></td><td><b>0.929</b></td></tr>
+          <tr><td>about 74% (layers 26 / 23)</td><td><b>0.954</b></td><td><b>0.957</b></td></tr>
+        </tbody>
+      </table>
+      <p>The same holds across three disjoint data buckets (Qwen 0.871 / 0.872 / 0.858; Mistral 0.911 / 0.928 / 0.928). Simpler explanations are much weaker: how large the vector is, or how well it lines up with the receiver's state, score near zero. Rescaling every update to the same size leaves the ordering unchanged (&rho; = 1.000).</p>
+    </div>
+  </div>
+</section>
+
+<section class="ex-section ex-soft" id="direction" aria-labelledby="dir-h">
+  <div class="container is-max-desktop">
+    <div class="ex-badge">Finding 2</div>
+    <h2 id="dir-h" class="title is-3">The receiver changes the direction, not just the size</h2>
+    <div class="ex-prose">
+      <p>Size is only half of it. Suppose two receivers both react to the same vector. Are they reacting in the same way? To check, the paper tracks the vector's <strong>footprint</strong> layer by layer: the difference between a run with the vector added and a run without it. At the layer where the vector is added, every receiver's footprint is the vector itself, so they match exactly. Then they drift apart.</p>
+    </div>
+
+    <div class="ex-dir">
+      <figure class="ex-chart ex-dir-chart">
+        <figcaption class="ex-chart-title">Directional fidelity by layer <span>median cosine between host and receiver footprints</span></figcaption>
+        <div class="ex-controls ex-controls-tight">
+          <label class="ex-check"><input type="checkbox" id="dir-gain"> also show gain (how much the effect is amplified or shrunk)</label>
+        </div>
+        <svg id="chart-dir" viewBox="0 0 560 320" role="img" aria-labelledby="chart-dir-d"></svg>
+        <div id="chart-dir-d" class="is-sr"></div>
+        <div class="ex-slider">
+          <label for="dir-layer"><strong>Layers after the vector is added</strong></label>
+          <input id="dir-layer" type="range" min="0" max="19" step="1" value="19">
+          <output id="dir-layer-out" for="dir-layer">19</output>
+        </div>
+      </figure>
+      <figure class="ex-chart ex-dial">
+        <figcaption class="ex-chart-title">What that angle looks like</figcaption>
+        <svg id="chart-dial" viewBox="0 0 320 280" role="img" aria-labelledby="chart-dial-d"></svg>
+        <div id="chart-dial-d" class="is-sr"></div>
+        <p class="ex-dial-note">The orange arrow is the original footprint. Each coloured arrow is the median receiver, turned by the angle whose cosine equals the median fidelity (turned up for Qwen and down for Mistral only to keep them apart). A cosine of 0.03 is about 88&deg;, nearly perpendicular. This illustrates a median, not one receiver.</p>
+      </figure>
+    </div>
+    <div class="ex-prose">
+      <p>By the final layer the median fidelity is <strong>0.030</strong> in Qwen3-8B and <strong>0.037</strong> in Mistral-7B. So it is not that one receiver amplifies and another dampens a shared direction. The receiver can rewrite the direction.</p>
+    </div>
+
+    <h3 class="title is-4 ex-h3">Is any of that rewriting predictable?</h3>
+    <div class="ex-prose">
+      <p>A bit. For each receiver, the paper fits a simple low-rank map from the original footprint to that receiver's footprint, using 72 updates, then tests it on 24 updates it has never seen. If every receiver rewrote every update in its own random way, this would score about zero.</p>
+    </div>
+    <figure class="ex-chart ex-maps">
+      <figcaption class="ex-chart-title">How well each method predicts an unseen update's footprint <span>held-out cosine at the final layer (paper Table 5)</span></figcaption>
+      <svg id="chart-maps" viewBox="0 0 720 350" role="img" aria-labelledby="chart-maps-d"></svg>
+      <div id="chart-maps-d" class="is-sr"></div>
+    </figure>
+    <div class="ex-prose">
+      <p>The receiver-specific map reaches 0.316 in Qwen and 0.241 in Mistral, well above one global map (0.086, 0.109) or a map built for the wrong receiver (&minus;0.023, 0.028). That is modest, and the paper says so: there is a reusable component, not a complete rule.</p>
+    </div>
+    <figure class="paper-figure ex-paper-fig">
+      <img src="./static/images/fig3_receiver_maps_final.png" alt="Figure 3 of the paper: mean held-out cosine prediction of causal footprints across downstream layers for identity, gain-only, global, receiver-specific, and wrong-receiver maps in Qwen3-8B and Mistral-7B." loading="lazy">
+      <figcaption>Paper Figure 3: the same comparison at every downstream layer, with &plusmn;1 standard error bands.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="ex-section" id="doubts" aria-labelledby="doubts-h">
+  <div class="container is-max-desktop">
+    <h2 id="doubts-h" class="title is-3">Could something more boring explain it?</h2>
+    <p class="ex-sub">Four natural objections, each tested on a frozen set of updates. Numbers are Qwen3-8B / Mistral-7B.</p>
+    <div class="ex-doubts">
+      <details class="ex-doubt" open>
+        <summary><span class="ex-q">&ldquo;It is a rounding artifact.&rdquo;</span><span class="ex-ans">0.884 / 0.930</span></summary>
+        <p>The main score uses a numerical shortcut in half precision. An exact recomputation in 32-bit precision, on 16 updates crossed with 15 receivers, still ranks the receivers almost the same way (&rho; = 0.884 / 0.930 against the original real effect). The half-precision and exact score rankings agree at 0.977 / 0.988. Rounding changes the absolute values more than the order.</p>
+      </details>
+      <details class="ex-doubt">
+        <summary><span class="ex-q">&ldquo;It is only the softmax: confident outputs just move less.&rdquo;</span><span class="ex-ans">0.600 / 0.618</span></summary>
+        <p>Freezing the host's response and varying only the receivers' output confidence gives &rho; = 0.600 / 0.618. Applying the host's exact full-dose output shift to every receiver gives 0.521 / 0.609. Output confidence matters, but neither piece alone reproduces the ordering. The useful signal is in how the two parts meet.</p>
+      </details>
+      <details class="ex-doubt">
+        <summary><span class="ex-q">&ldquo;Some receivers are just fragile to everything.&rdquo;</span><span class="ex-ans">0.379 / 0.489</span></summary>
+        <p>Partly true, and the paper treats it as part of the phenomenon. A receiver-only fragility baseline reaches 0.595 / 0.845 on held-out updates, against 0.738 / 0.893 for the local score. The paired advantage is 0.048 in both models, but its confidence interval includes zero, so superiority is not claimed. After removing receiver effects learned only on training updates, a held-out association of 0.379 / 0.489 remains.</p>
+      </details>
+      <details class="ex-doubt">
+        <summary><span class="ex-q">&ldquo;The pushes were just too big.&rdquo;</span><span class="ex-ans">0.900 / 0.938</span></summary>
+        <p>At one-tenth strength, the median effect is only about 1% of the full-strength effect. The receiver ordering at one-tenth strength still matches the full-strength ordering at &rho; = 0.900 / 0.938. This does not prove the patched activations stay on the model's natural activation manifold.</p>
+      </details>
+    </div>
+    <p class="ex-chart-note">The Fisher score is standard, established mathematics, not a new method. The contribution is the crossed experiment and the evidence about what does and does not explain its results.</p>
+  </div>
+</section>
+
+<section class="ex-section ex-soft" id="meaning" aria-labelledby="meaning-h">
+  <div class="container is-max-desktop">
+    <h2 id="meaning-h" class="title is-3">What this means in practice</h2>
+    <div class="ex-two ex-two-top">
+      <div class="ex-panel">
+        <h3>If you use activation patching</h3>
+        <p>A successful patch shows a causal effect in the receiver where you tried it. It does not by itself show the patched activation does a context-independent job.</p>
+      </div>
+      <div class="ex-panel">
+        <h3>If you use steering vectors</h3>
+        <p>A direction can work well on average across prompts and still hit each prompt with a different strength. One global coefficient mixes a property of the vector with the sensitivity of the prompts it is applied to.</p>
+      </div>
+    </div>
+
+    <h3 class="title is-4 ex-h3">A three-check portability test</h3>
+    <ol class="ex-checks">
+      <li><strong>Hold each update fixed</strong> and apply it to a panel of natural receivers. Do not tune on the evaluation receivers.</li>
+      <li><strong>Report the spread</strong> of effects per update, not only the average over prompts. If you have a local sensitivity score, evaluate it within each update.</li>
+      <li><strong>Repeat at a smaller dose.</strong> This separates &ldquo;this vector often works&rdquo; from &ldquo;this vector has a stable effect wherever it is used.&rdquo;</li>
+    </ol>
+
+    <div class="ex-two ex-two-top">
+      <div class="ex-panel ex-panel-not">
+        <h3>What this does not say</h3>
+        <ul>
+          <li>Steering is unreliable, or linear representations do not exist.</li>
+          <li>Every intervention needs to be receiver-specific.</li>
+          <li>A high sensitivity score means the change is desirable. Meaning and success are a separate question.</li>
+        </ul>
+      </div>
+      <div class="ex-panel ex-panel-not">
+        <h3>Limits of the study</h3>
+        <ul>
+          <li>Final-token MLP interventions and mostly next-token behavior.</li>
+          <li>One Qwen3-8B and one Mistral-7B checkpoint.</li>
+          <li>Pythia-70M (six independent runs) replicates the ordinary-transplant result, not the crossed one.</li>
+          <li>Teacher-forced continuation, not free generation.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="ex-section" id="faq" aria-labelledby="faq-h">
+  <div class="container is-max-desktop">
+    <h2 id="faq-h" class="title is-3">Questions people ask</h2>
+    <div class="ex-faq">
+      <details><summary>Does this mean steering vectors do not work?</summary><p>No. A vector can move behavior in a useful direction across many prompts and still have a very different strength in each one. The paper measures how much the effect varies, not whether steering can succeed.</p></details>
+      <details><summary>Is the Fisher score your invention?</summary><p>No. It is the standard second-order expansion of KL divergence, pulled back to the receiver. It is used here only as a diagnostic for which receivers react most. The paper does not propose a new geometry or a new steering method.</p></details>
+      <details><summary>Why compare 31 receivers instead of two?</summary><p>With two receivers you only learn that they differ. With 31 you can ask whether a score ranks them correctly, and measure the spread. Each update is ranked on its own, so the answer is about receivers, not about differences between updates.</p></details>
+      <details><summary>Why can one update differ by 10,000&times; between receivers?</summary><p>The ratio compares the largest and smallest effect among 31 receivers for one update, so it is an extreme within a set, not the gap between two random prompts. It still shows that no single &ldquo;effect size&rdquo; belongs to the vector.</p></details>
+      <details><summary>Does the effect last beyond the next word?</summary><p>In a teacher-forced check, the correlation stays positive through 32 future positions (Qwen 0.857 to 0.565, Mistral 0.930 to 0.812). This is not free generation.</p></details>
+      <details><summary>Can I reproduce the numbers?</summary><p>Yes. The <a href="https://github.com/mnehan67/neurips-2026/tree/main/reproducibility">reproducibility folder</a> has the notebooks, frozen result files and CPU audit scripts. The charts on this page are built from those frozen files.</p></details>
+    </div>
+  </div>
+</section>
+
+<section class="ex-section ex-end">
+  <div class="container is-max-desktop has-text-centered">
+    <h2 class="title is-4">Read the full paper</h2>
+    <div class="publication-links">
+      <span class="link-block"><a href="https://openreview.net/forum?id=tEGkJ4J3o7" target="_blank" rel="noopener noreferrer" class="button is-normal is-rounded is-dark"><span>Paper (OpenReview)</span></a></span>
+      <span class="link-block"><a href="https://github.com/mnehan67/neurips-2026" target="_blank" rel="noopener noreferrer" class="button is-normal is-rounded is-dark"><span>Code</span></a></span>
+      <span class="link-block"><a href="./index.html#BibTeX" class="button is-normal is-rounded is-light"><span>Cite</span></a></span>
+      <span class="link-block"><a href="./index.html" class="button is-normal is-rounded is-light"><span>Project page</span></a></span>
+    </div>
+  </div>
+</section>
+
+<div id="ex-tip" class="ex-tip" role="status" hidden></div>
+<script src="./static/js/explainer-data.js"></script>
+<script src="./static/js/explainer.js"></script>
+</body>
+</html>
